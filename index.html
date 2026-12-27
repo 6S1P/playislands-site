@@ -19,7 +19,7 @@
 if(!(f&&f.id==='sideways')&&'ontouchstart' in window&&matchMedia('(pointer:coarse)').matches)document.documentElement.className='shell';}
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":665100,"hash":"b57ec30c48fcb0558447a4ade6cdf985654842024707b13c110ca6939d73b58d","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","9d00f677cb6c4e8d52eacd4bbbaa010d465d1cdbd37f8e1ed92ccddb916f77e4","612cd25d4b94433ff3fe55eacc7e769a2c7f15e6424ebf06f963d980795997de"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":666224,"hash":"bffc6089444bb027e69f39613f4d5e4ecc26bbe41ff9d527a54ba45ffa1768d2","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","f0b1c74374b7f090ef441b6ddd325a6e6281d2e7c3956e2d363637271f1f7210","2048991611875b53a8b0d98885c22f85209981cd81e02f4900aa39ed7e4a92a8"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -498,7 +498,7 @@ function dragonOperator(account,pub){
 // This cache contains static land and artwork only. A current account grant is
 // still required. The public starter file has its own key, separate from saves.
 function dragonScenery(asset){
-  const revision='d7eb467963187d52d887e0e61892643e769b3d50fc92cb461ddb032f3248cc1d',patch='994f2953516831018f5dc6bb60bb1bb458c7d96368f4578482dda01465f4cb8f';
+  const revision='3cd9e812cf078c590e51e6635c16dd92d0cba5261014d49a552362786aae2707',patch='212f32b29489c48c1266712a34b6586524defdf9f394e199ac0b8f26fffd8a54';
   const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
   const enc=new TextEncoder(),subtle=crypto.subtle;
   const storage=async()=>caches.open(name);
@@ -1704,16 +1704,16 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 63c61bb81a635430
-  window.dragon333Version="0.1.70";
-  window.islandClientReady=true; // shell ce95d27e1075feee
+  const islandScript=document.currentScript; // 732e6ab9059accc2
+  window.dragon333Version="0.1.71";
+  window.islandClientReady=true; // shell 839735e72dc0fd9b
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // b57ec30c48fcb0558447a4ade6cdf985654842024707b13c110ca6939d73b58d
+  // bffc6089444bb027e69f39613f4d5e4ecc26bbe41ff9d527a54ba45ffa1768d2
 })();
 </script>
 </body>
