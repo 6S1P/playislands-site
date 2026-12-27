@@ -1967,6 +1967,7 @@ const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"97313988281010
 const islandPayload=(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
+  let preferred=0;
   const store=(async()=>{try{return await caches.open('island-333-parts-v1');}catch{}})();
   const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
     n=>n.toString(16).padStart(2,'0')).join('');
@@ -1999,22 +2000,31 @@ const islandPayload=(function createDownloads(spec){
           }
         }
       }catch{}
-      let offset=0;
-      for(const [attempt,root] of [0,1,2,0].entries()){
-        if(stopped.signal.aborted)throw Error('Stopped');
+      // A trickle of bytes can outlive the login deadline without ever going
+      // idle. Try one backup on a slow piece, and cancel the loser on success.
+      const order=[preferred,...[0,1,2].filter(i=>i!==preferred),0];
+      const race=new AbortController();
+      const cancel=()=>race.abort();
+      stopped.signal.addEventListener('abort',cancel,{once:true});
+      let partial=new Uint8Array(0),wake,slow;
+      const delay=new Promise(resolve=>{wake=resolve;});
+      async function transfer(attempt){
+        if(stopped.signal.aborted||race.signal.aborted)throw Error('Stopped');
         const req=new AbortController(),abort=()=>req.abort();
-        stopped.signal.addEventListener('abort',abort,{once:true});
-        let timer;
-        const reset=()=>{clearTimeout(timer);timer=setTimeout(abort,attempt?8500:6000);};
+        race.signal.addEventListener('abort',abort,{once:true});
+        const root=order[attempt],buffer=new Uint8Array(bytes.length);
+        let timer,offset=0;
+        if(attempt!==3&&partial.length<bytes.length){
+          offset=partial.length;buffer.set(partial);
+        }
+        const reset=()=>{clearTimeout(timer);timer=setTimeout(abort,8500);};
         try{
-          // A mirror may ignore Range. A 200 always starts at zero.
-          const resume=offset>0&&offset<bytes.length&&attempt<3;
           reset();
           const res=await fetch(roots[root]+name,{signal:req.signal,credentials:'omit',
-            referrerPolicy:'no-referrer',redirect:'error',cache:attempt?'reload':'default',
-            headers:resume?{Range:'bytes='+offset+'-'}:{}});
+            referrerPolicy:'no-referrer',redirect:'error',cache:attempt===3?'reload':'default',
+            headers:offset?{Range:'bytes='+offset+'-'}:{}});
           if(res.status===200)offset=0;
-          else if(res.status!==206||!resume)throw Error('Unavailable part');
+          else if(res.status!==206||!offset)throw Error('Unavailable part');
           const range=res.headers.get('Content-Range');
           if(res.status===206&&range&&range!=='bytes '+offset+'-'+(bytes.length-1)+'/'+bytes.length)
             throw Error('Invalid range');
@@ -2023,17 +2033,36 @@ const islandPayload=(function createDownloads(spec){
             const {done,value}=await reader.read();
             if(done)break;
             if(value.length>bytes.length-offset){offset=0;throw Error('Oversize part');}
-            bytes.set(value,offset);offset+=value.length;update(offset);reset();
+            buffer.set(value,offset);offset+=value.length;reset();
+            if(offset>positions[index])update(offset);
+            if(offset>partial.length&&offset<bytes.length)partial=buffer.subarray(0,offset);
           }
           if(offset!==bytes.length)throw Error('Short part');
-          if(await digest(bytes)!==id){offset=0;throw Error('Invalid part');}
-          try{await cache?.put(key,new Response(bytes));}catch{}
-          return;
-        }catch(e){
-          if(attempt===3||stopped.signal.aborted)throw e;
+          if(await digest(buffer)!==id){partial=new Uint8Array(0);throw Error('Invalid part');}
+          return {buffer,root};
         }finally{
-          clearTimeout(timer);abort();stopped.signal.removeEventListener('abort',abort);
+          clearTimeout(timer);abort();race.signal.removeEventListener('abort',abort);
         }
+      }
+      let last=0;
+      const check=()=>{
+        const n=positions[index];
+        if(n-last<32768){wake();return;}
+        last=n;slow=setTimeout(check,1800);
+      };
+      slow=setTimeout(check,1800);
+      try{
+        const main=transfer(0).catch(e=>{wake();throw e;});
+        const backup=delay.then(()=>transfer(1));
+        let winner;
+        try{winner=await Promise.any([main,backup]);}
+        catch{try{winner=await transfer(2);}catch{winner=await transfer(3);}}
+        cancel();
+        preferred=winner.root;
+        bytes.set(winner.buffer);update(bytes.length);
+        try{await cache?.put(key,new Response(bytes));}catch{}
+      }finally{
+        clearTimeout(slow);cancel();wake();stopped.signal.removeEventListener('abort',cancel);
       }
     }
     async function lane(){
@@ -2081,7 +2110,7 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 1cf5f901924a539a
+  const islandScript=document.currentScript; // 1c2b6ba5e65044ce
   window.dragon333Version="0.1.58";
   window.islandClientReady=true; // shell 2300ba8237cebc98
   const files=await islandEntry;
