@@ -47,7 +47,7 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":711992,"hash":"fc3663d17aa55b11a2a77ac81a05f56f3de3b5b54d30aa0d398c54b56992e855","parts":["77be972eee1da3ac33e126ec178dc17155b5f004fc48986bd20c6b5fad97ef84","63a8834d2620c299b3182993bc6a79d1bdd75509c9727b5477f07402186b7957","6909f63246d20a7de31deb76f07fa1cf24695a40a7f57aac661e067f66d40c81"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":712036,"hash":"03dbcd0278bbf6b4a3d3e013091825afe3b16439567eb267a28c778e34a28390","parts":["77be972eee1da3ac33e126ec178dc17155b5f004fc48986bd20c6b5fad97ef84","63a8834d2620c299b3182993bc6a79d1bdd75509c9727b5477f07402186b7957","af0c503d8cfa255a17798074fe350bbccafd266d69c7108afe9c1d35f993e66e"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -214,6 +214,26 @@ const islandEarly=islandPayload&&(function beginIslandDownloads(payload,spec){
 })(islandPayload,islandRelease);
 </script>
 
+<script>if(islandEarly)window.islandReleaseCheck=(function checkReleaseAtEntry(version){
+  const state={newer:false};
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  const recovery=new URL(location.href).searchParams.get('update333')==='1';
+  state.ready=(async()=>{
+    try{
+      const r=await fetch('./island-live.json',{cache:'no-store',credentials:'omit',
+        redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+      if(!r.ok)return;
+      const live=await r.json();
+      if(live?.schema!==1)return;
+      const next=live.release;
+      if(!recovery&&typeof next==='string'&&/^0\.1\.\d+$/.test(next))
+        state.newer=Number(next.split('.')[2])>Number(version.split('.')[2]);
+      return live;
+    }catch{}finally{clearTimeout(timer);}
+  })();
+  return state;
+})("0.1.100");</script>
 <style id="islandGameStyle">
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -375,7 +395,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Co
 @media(prefers-reduced-motion:reduce){#acct #acMeter:indeterminate{animation:none}}</style>
 <script>window.prepareIslandAccount=room=>{
 const endpoint='https://api.playislands.net';
-// Included only in stamped Island builds. PINs are never stored on the device.
 const $=id=>document.getElementById(id);
 const local=k=>{try{return localStorage.getItem(k);}catch{return null;}};
 const remember=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch{}};
@@ -494,7 +513,6 @@ return new Promise(resolve=>{
     showLogin();
   };
   confirmPin.oninput=()=>{confirmPin.value=confirmPin.value.replace(/\D/g,'');};
-  // Cache only the encrypted download. The signed-in account still supplies access each launch.
     const sources=['./island.bin','https://raw.githubusercontent.com/6S1P/6S1P.github.io/fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin',
       'https://cdn.jsdelivr.net/gh/6S1P/6S1P.github.io@fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin'];
     sources.reverse();
@@ -625,8 +643,6 @@ return new Promise(resolve=>{
     phase('Preparing Islands…');
     const files=await new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
     if(!files['game.js']||!files['dragon-hunts.js'])throw Error('Missing game files.');
-    // Only inflate the base terrain if prepared scenery is unavailable.
-    // A later packed terrain change still gets its own fresh decode.
     const terrain=files['island.txt'];
     let inflated;
     Object.defineProperty(files,'terrain',{value:{terrain,get ready(){
@@ -638,7 +654,6 @@ return new Promise(resolve=>{
   }
   const worldKey='blockcraft.dragon333.lastWorld';
   function openWorld(){
-    // Keep the frame flag, and clear a recovery URL only after a successful entry.
     const url=new URL(location.href);
     url.searchParams.delete('room');
     if(url.searchParams.get('update333')==='1'){
@@ -665,12 +680,20 @@ return new Promise(resolve=>{
     const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     const [files]=await Promise.all([download(key),islandPayload.patch()]);
     files.scenery=Promise.race([warm,new Promise(ok=>setTimeout(ok,350))]);
-    // On a cache miss let the browser inflate land while the game applies
-    // its updates. The installer still checks the terrain identity.
     files.scenery.then(scene=>{
       if(!scene?.base&&files.terrain.terrain===files['island.txt'])return files.terrain.ready;
     }).catch(()=>{});
     return files;
+  }
+  function updateURL(){
+    const url=new URL(location.href);
+    url.pathname=new URL('./index.html',url).pathname;
+    url.searchParams.set('update333','1');
+    return url.href;
+  }
+  function openLatest(){
+    phase('Opening the latest version…');
+    location.replace(updateURL());
   }
   async function restore(resuming,entry){
     const backup='blockcraft.pending.'+room+'.'+user.id;
@@ -691,7 +714,6 @@ return new Promise(resolve=>{
         user=current;return restore(false);
       }
       if(e.status!==404)throw e;
-      // Compatibility with a gateway still serving the older account protocol.
       files=await unlock(resuming);
       if(!files)return;
       data=await join('enter');
@@ -709,8 +731,10 @@ return new Promise(resolve=>{
     try{
       if(!allow(data)||data.id!==user.id||!held)throw Error(denied);
       performance.mark('island-session-verified');
+      if(window.islandReleaseCheck?.newer){
+        await release();openLatest();return;
+      }
       const {launchKey:key,starterKey}=data;delete data.launchKey;delete data.starterKey;
-      // Leave headroom under the service's 90 second idle limit on slow links.
       const loading=async()=>{
         files??=await unpack(key,starterKey);
         if(!window.islandClientReady&&document.readyState==='loading'){
@@ -733,6 +757,15 @@ return new Promise(resolve=>{
         }
         throw Error('Game download interrupted. Reload the page.');
       }
+      if(window.islandReleaseCheck){
+        await Promise.race([window.islandReleaseCheck.ready,new Promise(done=>setTimeout(done,800))]);
+        if(!held)throw Error('Could not load Islands. Try again.');
+        if(window.islandReleaseCheck.newer){
+          phase('Opening the latest version…');
+          await release();
+          openLatest();return;
+        }
+      }
       try{sessionStorage.removeItem('island.333.incomplete');}catch{}
       openWorld();
       const {prepare}=await islandPayload.patch();
@@ -745,15 +778,10 @@ return new Promise(resolve=>{
       await release();
     }
   }
-  // Only the explicit version rejection requires a new launcher. Keep the
-  // frame and room, never re-submit a PIN or discard a pending save.
   function updateRequired(e){
     if(e.status!==409||entryMessage(e.message||'')!=='Islands has updated. Reload the page.')return false;
-    const url=new URL(location.href);
-    const attempted=url.searchParams.get('update333')==='1';
-    url.pathname=new URL('./index.html',url).pathname;
-    url.searchParams.set('update333','1');
-    const refresh=()=>location.replace(url.href);
+    const attempted=new URL(location.href).searchParams.get('update333')==='1';
+    const refresh=()=>location.replace(updateURL());
     root.classList.remove('quick');
     showFields(false);progress.hidden=toggle.hidden=back.hidden=true;
     go.hidden=go.disabled=false;
@@ -784,7 +812,6 @@ return new Promise(resolve=>{
         if(!pin.value){pin.focus();return;}
         if(!/^\d{4}$/.test(pin.value))throw Error('Enter four digits.');
         if(creating&&pin.value!==confirmPin.value){confirmPin.focus();throw Error('The PINs must match.');}
-        // A pending save needs the normal authenticated recovery request.
         let open333=false;
         try{open333=!Object.keys(localStorage).some(k=>k.startsWith('blockcraft.pending.'+room+'.'));}catch{}
         performance.mark('island-pin-submitted');
@@ -870,6 +897,7 @@ return new Promise(resolve=>{
     showLogin();err.hidden=false;err.textContent=entryMessage(e.message||'Could not connect');
   }
   async function init(){
+    if(!notice&&window.islandReleaseCheck?.newer){root.classList.add('quick');openLatest();return;}
     if(token){
       if(!notice)root.classList.add('quick');
       showFields(false);
@@ -1103,16 +1131,16 @@ window.islandStartScenery?.();delete window.islandStartScenery;
 /* end Island launch */</script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 66a23b6ccbaa11fa
-  window.dragon333Version="0.1.99";
-  window.islandClientReady=true; // shell e64955bfd877cc29
+  const islandScript=document.currentScript; // 5ae853aeaa6ce973
+  window.dragon333Version="0.1.100";
+  window.islandClientReady=true; // shell 3d151ed47f8212f9
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // fc3663d17aa55b11a2a77ac81a05f56f3de3b5b54d30aa0d398c54b56992e855
+  // 03dbcd0278bbf6b4a3d3e013091825afe3b16439567eb267a28c778e34a28390
 })();
 </script>
 </body>
