@@ -9,8 +9,24 @@
   }
   lock();
   document.addEventListener('visibilitychange',lock);
+  host.addEventListener('pageshow',lock);
   host.document.addEventListener('fullscreenchange',lock);
+  host.document.addEventListener('webkitfullscreenchange',lock);
   document.addEventListener('pointerup',lock,{once:true,passive:true});
+  // Automatic entry can run after the sign-in gesture has expired.
+  // Retry fullscreen once on the first in-game tap, respecting Full Screen OFF.
+  host.addEventListener('island-playable',()=>{
+    const page=host.document,root=page.documentElement;
+    if(page.fullscreenElement||page.webkitFullscreenElement||host.matchMedia('(display-mode: standalone)').matches)return;
+    document.addEventListener('pointerup',()=>{
+      if(document.hidden||page.fullscreenElement||page.webkitFullscreenElement)return;
+      try{if(localStorage.getItem('blockcraft.full')==='0')return;}catch{}
+      try{
+        if(root.requestFullscreen)root.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+        else root.webkitRequestFullscreen?.();
+      }catch{}
+    },{once:true,passive:true});
+  },{once:true});
 
   // A CSS rotation cannot turn the OS keyboard. In the rotated frame, edit
   // the actual focused field so selection, validation and masking still work.
