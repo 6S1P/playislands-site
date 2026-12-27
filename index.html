@@ -1337,6 +1337,14 @@ function session(account){
   }
   const current={id,name,room,store,relay:account.relay,launchedAt:account.launchedAt,
     get role(){return role;},orderPublic:account.orderPublic,
+    async resetDragonProgress(){
+      if(ended||resuming||flushing||!account.launchedAt)throw Error('Wait for the game to reconnect.');
+      // A destructive command must never be retried automatically.
+      const result=await api('dragon-role',{lease,action:'reset-progress',scope:'all',since:account.launchedAt},false,0);
+      if(!result.ok)throw Error('Reset not confirmed. Check your connection.');
+      if(local(backup)?.includes(ticket))remember(backup,null);
+      finish('Dragon quests restarted for everyone. Rejoin to play.');
+    },
     async changeRole(action,name){
       if(ended||resuming||flushing)throw Error('Wait for the game to reconnect.');
       const reply=await api('dragon-role',{lease,action,name},false,0);
@@ -1456,8 +1464,8 @@ function session(account){
       if(!dragon||!current.capture){finish();return;}
       notify('Reconnecting to Island…');
       const data=await api('enter',{id,pending},false,0);
-      if(data.conflict||!data.lease||!data.ticket||data.id!==id||data.launchedAt!==account.launchedAt){finish();return;}
-      if(ended||!fields.every(k=>data.values?.[k]===saved[k])){
+      if(data.conflict||!data.lease||!data.ticket||data.id!==id){finish();return;}
+      if(ended||data.launchedAt!==account.launchedAt||!fields.every(k=>data.values?.[k]===saved[k])){
         // A newer writer wins. Never send local progress under its new lease.
         await api('leave',{lease:data.lease,seq:1}).catch(()=>{});
         if(!ended)finish();
@@ -2004,7 +2012,7 @@ return new Promise(resolve=>{
 };</script>
 <script>
 let islandEntry;
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":639726,"hash":"926ace248630a185d9bf3ba4d9e775d0ab9d2635c0d5d16d87070588b40bf7e8","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","6b8c002a2f63821e340aa54c3e610ba72389ed946b834b81eba02890de32021b","07a3d6aa768c14d1204416be7da02ecf5f48a6141e784568441cb96bc770b4fe"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":639962,"hash":"17d16b438bdeaa3830a30538049c32b31fe775729c772f797fa83485bac16b73","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","6b8c002a2f63821e340aa54c3e610ba72389ed946b834b81eba02890de32021b","9fdf0dcb69cfe61a3bed8e03f682a52447437bb19401810cd82c615693e75d98"]}};
 const islandPayload=(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -2167,16 +2175,16 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 55a98060ef027b24
-  window.dragon333Version="0.1.64";
-  window.islandClientReady=true; // shell b29c1f3eeda46cc4
+  const islandScript=document.currentScript; // 95ea3fc0b8db2905
+  window.dragon333Version="0.1.65";
+  window.islandClientReady=true; // shell 5289f9fa1434cb3c
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 926ace248630a185d9bf3ba4d9e775d0ab9d2635c0d5d16d87070588b40bf7e8
+  // 17d16b438bdeaa3830a30538049c32b31fe775729c772f797fa83485bac16b73
 })();
 </script>
 </body>
