@@ -1242,14 +1242,43 @@ function forget(t){
   if(local(sessionKey)===t){remember(sessionKey,null);remember(idKey,null);}
   if(token===t)token='';
 }
+async function readEntry(response){
+  if(!response.ok||!response.headers.get('content-type')?.startsWith('application/x-ndjson'))
+    return response.json();
+  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending='';
+  async function next(){
+    for(;;){
+      const end=pending.indexOf('\n');
+      if(end!==-1){
+        const line=pending.slice(0,end);
+        pending=pending.slice(end+1);
+        return JSON.parse(line);
+      }
+      const {done,value}=await reader.read();
+      if(done)throw Error('Interrupted login');
+      pending+=value;
+    }
+  }
+  const result=await next(),entry=result.entry||result;
+  entry.relayReady=next().then(r=>r.relay).catch(()=>undefined);
+  return result;
+}
+function attachRelay(entry,current,active){
+  const lease=entry.lease;
+  entry.relayReady?.then(relay=>{
+    if(relay&&active(lease))current.relay=relay;
+  });
+}
 async function api(op,data={},keepalive=false,retry=1,targetRoom=room){
   const read=op==='me'||op==='check';
   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),read?9000:op==='enter'||op==='logout'?30000:18000);
   const t=token;
   try{
-    const res=await fetch(endpoint+'/api/'+op,{method:'POST',body:JSON.stringify({...data,room:targetRoom,token:t,dragonProtocol:1}),
+    const res=await fetch(endpoint+'/api/'+op,{method:'POST',body:JSON.stringify({...data,room:targetRoom,token:t,dragonProtocol:1,
+      streamRelay:['login','register','launch','enter'].includes(op)&&typeof TextDecoderStream==='function'||undefined}),
       signal:ctrl.signal,cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'same-origin',keepalive});
-    const out=await res.json();
+    const out=await readEntry(res);
     if(!res.ok){
       if(res.status===401&&t)forget(t);
       throw Object.assign(new Error(out.error),{status:res.status});
@@ -1396,6 +1425,8 @@ function session(account){
   };
   // During a long sleep 333 can keep the same world, renderer and player.
   // A new lease is usable only if the server confirms this exact snapshot.
+  const activeRelay=key=>!ended&&!flushing&&lease===key;
+  attachRelay(account,current,activeRelay);
   let resuming=false,joining=false,joinTimer,joinWait=1500;
   const dragon=room==='island-dragontest333'&&!window.BATTLE;
   if(dragon)try{current.opEpoch=JSON.parse(values[fields[0]]).opEpoch;}catch{}
@@ -1433,7 +1464,7 @@ function session(account){
         return;
       }
       receiveTreasures(data.treasures);
-      current.relay=data.relay;ticket=data.ticket;lease=data.lease;seq=0;ack=v;uploaded=last=Date.now();
+      current.relay=data.relay;ticket=data.ticket;lease=data.lease;attachRelay(data,current,activeRelay);seq=0;ack=v;uploaded=last=Date.now();
       opRecorded=false;receiveRole(data.role);current.renewOperator?.();
       if(rev===ack)remember(backup,null);else stash();
       resuming=false;joinWait=1500;sending=false;
@@ -1736,9 +1767,11 @@ return new Promise(resolve=>{
     // Only inflate the base terrain if prepared scenery is unavailable.
     // A later packed terrain change still gets its own fresh decode.
     const terrain=files['island.txt'];
+    let inflated;
     Object.defineProperty(files,'terrain',{value:{terrain,get ready(){
+      if(inflated)return inflated;
       const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(terrain.trim()):Uint8Array.from(atob(terrain.trim()),c=>c.charCodeAt(0));
-      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+      return inflated=new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
     }}});
     return files;
   }
@@ -1769,6 +1802,11 @@ return new Promise(resolve=>{
     const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     const [files]=await Promise.all([download(key),islandPayload.patch()]);
     files.scenery=Promise.race([warm,new Promise(ok=>setTimeout(ok,350))]);
+    // On a cache miss let the browser inflate land while the game applies
+    // its updates. The installer still checks the terrain identity.
+    files.scenery.then(scene=>{
+      if(!scene?.base&&files.terrain.terrain===files['island.txt'])return files.terrain.ready;
+    }).catch(()=>{});
     return files;
   }
   async function restore(resuming,entry){
@@ -1807,6 +1845,7 @@ return new Promise(resolve=>{
     let deadline;
     try{
       if(!allow(data)||data.id!==user.id||!held)throw Error(denied);
+      performance.mark('island-session-verified');
       const {launchKey:key,starterKey}=data;delete data.launchKey;delete data.starterKey;
       // Leave headroom under the service's 90 second idle limit on slow links.
       const loading=async()=>{
@@ -1965,7 +2004,7 @@ return new Promise(resolve=>{
 };</script>
 <script>
 let islandEntry;
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":638930,"hash":"38ed5242b8a1c06cb73ab803a2c38a926b6159eb101b0e2060da005febe5f550","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","6b8c002a2f63821e340aa54c3e610ba72389ed946b834b81eba02890de32021b","c0f77bf34c38ad743d21ed989b19c67f18795d56df2b328e61f549af059a6df7"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":639726,"hash":"926ace248630a185d9bf3ba4d9e775d0ab9d2635c0d5d16d87070588b40bf7e8","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","6b8c002a2f63821e340aa54c3e610ba72389ed946b834b81eba02890de32021b","07a3d6aa768c14d1204416be7da02ecf5f48a6141e784568441cb96bc770b4fe"]}};
 const islandPayload=(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -2128,16 +2167,16 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 67776a18e66313ce
-  window.dragon333Version="0.1.63";
-  window.islandClientReady=true; // shell 7e5f00c598fc9125
+  const islandScript=document.currentScript; // 55a98060ef027b24
+  window.dragon333Version="0.1.64";
+  window.islandClientReady=true; // shell b29c1f3eeda46cc4
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 38ed5242b8a1c06cb73ab803a2c38a926b6159eb101b0e2060da005febe5f550
+  // 926ace248630a185d9bf3ba4d9e775d0ab9d2635c0d5d16d87070588b40bf7e8
 })();
 </script>
 </body>
