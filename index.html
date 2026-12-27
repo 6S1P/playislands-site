@@ -47,12 +47,10 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":739082,"hash":"d2dc78aa9da380faf0828ef5f029e68d31e952563fb9fc4b24072ef686041a4f","parts":["c3a4a30ff8a0cb55c3e310ddbd627869c58c0f8bc5de9b6a1d7e20d624bf8a29","7c6dc3e467ef5713d7f1c6381167ae473e2e8ba64922e5ff9fa4e16db152983c","68a67f4dbf21f7174ded1208c8c8de8bdd196f45a23360564fe71af0b69780f0"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":741037,"hash":"923250cfc48030edd9105df8d7520dce5a829e3ecb1785ceb5916ae801fab7d6","parts":["c3a4a30ff8a0cb55c3e310ddbd627869c58c0f8bc5de9b6a1d7e20d624bf8a29","7c6dc3e467ef5713d7f1c6381167ae473e2e8ba64922e5ff9fa4e16db152983c","3b7de9983eb751d9ccd50bc3b5b1a1110318644aaa32209e287e550e7985d2ed"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
-  // Prefer the CDN on a cold start, then reuse a successful fallback.
-  // The cache key always stays on the original game origin.
   let preferred=2;
   const store=(async()=>{try{return await caches.open('island-333-parts-v1');}catch{}})();
   const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
@@ -92,8 +90,6 @@ const islandPayload=document.documentElement.className==='shell'?null:(function 
       if(hit){bytes.set(hit);update(bytes.length);return;}
       if(stopped.signal.aborted)throw Error('Stopped');
       const order=[preferred,...[2,1,0].filter(r=>r!==preferred),0];
-      // Only race another route if a transfer stalls or trickles. Retain a
-      // private buffer per request so two responses can never mix writes.
       return new Promise((resolve,reject)=>{
         const active=new Set();
         let done=false,step=0,prefix=new Uint8Array(0),watch;
@@ -146,15 +142,12 @@ const islandPayload=document.documentElement.className==='shell'?null:(function 
               data.set(chunk.value,offset);offset+=chunk.value.length;
               if(done)return;
               update(Math.min(offset,data.length-1));reset();
-              // A backup can continue the in-flight prefix. Each request
-              // copies it before reading and verifies the entire part.
               if(offset>prefix.length&&offset<data.length)prefix=data.subarray(0,offset);
             }
             if(offset!==data.length)throw Error('Short part');
             if(await digest(data)!==id){prefix=new Uint8Array(0);throw Error('Invalid part');}
             finish(data,root);
           }catch{
-            // The next route resumes from the longest available prefix.
           }finally{
             clearTimeout(timeout);req.abort();active.delete(req);
             if(!done&&!active.size){
@@ -215,7 +208,7 @@ const islandEarly=islandPayload&&(function beginIslandDownloads(payload,spec){
 </script>
 
 <script>if(islandEarly)window.islandReleaseCheck=(function checkReleaseAtEntry(version){
-  const state={newer:false};
+  const state={newer:false,started:performance.now()};
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),5000);
   const recovery=new URL(location.href).searchParams.get('update333')==='1';
@@ -233,7 +226,7 @@ const islandEarly=islandPayload&&(function beginIslandDownloads(payload,spec){
     }catch{}finally{clearTimeout(timer);}
   })();
   return state;
-})("0.1.128");</script>
+})("0.1.129");</script>
 <style id="islandGameStyle">
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -437,7 +430,7 @@ async function api(op,data={},keepalive=false,retry=1,targetRoom=room){
   const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),read?9000:op==='enter'||op==='logout'?30000:18000);
   const t=token;
   try{
-    const res=await fetch(endpoint+'/api/'+op,{method:'POST',body:JSON.stringify({...data,room:targetRoom,token:t,dragonProtocol:1,
+    const res=await fetch(endpoint+'/api/'+op,{method:'POST',priority:['login','register','launch','enter'].includes(op)?'high':'auto',body:JSON.stringify({...data,room:targetRoom,token:t,dragonProtocol:1,
       streamRelay:['login','register','launch','enter'].includes(op)&&typeof TextDecoderStream==='function'||undefined,mapProtocol:1}),
       signal:ctrl.signal,cache:'no-store',redirect:'error',credentials:'omit',referrerPolicy:'same-origin',keepalive});
     const out=await readEntry(res);
@@ -578,6 +571,12 @@ async function enter(target,fields,resuming,op='enter'){
 if(op==='launch')performance.mark('island-session-request');
 const request=()=>api(op,{...fields,id:user.id,take},false,0,target);
 let data=await request();
+if(resuming&&data.conflict&&navigator.locks?.request){
+try{
+const saved=JSON.parse(local(entryKey));
+if(saved?.previousLease&&saved.id===user.id&&saved.ticket===data.conflict)return data;
+}catch{}
+}
 if(resuming&&data.conflict&&performance.getEntriesByType('navigation')[0]?.type==='reload'){
 for(const ms of [250,750]){
 await new Promise(done=>setTimeout(done,ms));
@@ -712,13 +711,13 @@ if(!pending||![400,413].includes(e.status))throw e;
 return enter(room,{},resuming,op);
 }
 }
-let data,files,last,early=true;
+let data,files,last,early=true,conflicting;
 const request=entry?Promise.resolve(entry):join('launch');
-request.then(reply=>{early=reply.conflict&&reply.conflict===last?.ticket;},e=>{early=!e.status||e.status>=500;});
+request.then(reply=>{early=false;conflicting=reply.conflict;},e=>{early=!e.status||e.status>=500;});
 last=resuming&&!entry&&await lastEntry(pending).catch(()=>null);
 if(last)try{
 files=await unpack(last.launchKey,last.starterKey);
-if(early)data={...last,confirm:request,pending};
+if(early||conflicting&&conflicting===last.ticket)data={...last,confirm:request,pending};
 }catch{remember(entryKey,null);best=0;}
 try{data??=await request;}
 catch(e){
@@ -780,7 +779,9 @@ await leaveEarly();location.reload();return;
 throw Error('Game download interrupted. Reload the page.');
 }
 if(window.islandReleaseCheck){
-await Promise.race([window.islandReleaseCheck.ready,new Promise(done=>setTimeout(done,800))]);
+const elapsed=performance.now()-(window.islandReleaseCheck.started??performance.now());
+const remaining=Math.min(last?120:800,800-elapsed);
+if(remaining>0)await Promise.race([window.islandReleaseCheck.ready,new Promise(done=>setTimeout(done,remaining))]);
 if(!held&&!data.confirm)throw Error('Could not load Islands. Try again.');
 if(window.islandReleaseCheck.newer){
 phase('Opening the latest version…');
@@ -794,7 +795,6 @@ const {prepare}=await islandPayload.patch();
 const session=prepare({api,room,local,remember,endpoint,sessionKey,getToken:()=>token,attachRelay});
 window.islandAccount=session(data);held=null;
 remember(nameKey,data.name);remember(idKey,data.id);
-if(!data.confirm)remember(backup,null);
 return files;
 }finally{
 clearTimeout(deadline);window.removeEventListener('pagehide',release);
@@ -835,8 +835,11 @@ if(!allow({name})){input.focus();throw Error(denied);}
 if(!pin.value){pin.focus();return;}
 if(!/^\d{4}$/.test(pin.value))throw Error('Enter four digits.');
 if(creating&&pin.value!==confirmPin.value){confirmPin.focus();throw Error('The PINs must match.');}
-let open333=false;
-try{open333=!Object.keys(localStorage).some(k=>k.startsWith('blockcraft.pending.'+room+'.'));}catch{}
+let open333=creating;
+try{
+const prefix='blockcraft.pending.'+room+'.';
+open333=creating||!Object.keys(localStorage).some(k=>k.startsWith(prefix)&&!k.slice(prefix.length).includes('.'));
+}catch{}
 performance.mark('island-pin-submitted');
 const request=api(creating?'register':'login',{name,pin:pin.value,confirm:creating?confirmPin.value:undefined,open333},false,0);
 prepareGraphics();
@@ -1156,16 +1159,16 @@ window.islandStartScenery?.();delete window.islandStartScenery;
 /* end Island launch */</script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 0debde3ccafcae08
-  window.dragon333Version="0.1.128";
-  window.islandClientReady=true; // shell 7c9a0b16d15666f9
+  const islandScript=document.currentScript; // 61ed7088ea6d4351
+  window.dragon333Version="0.1.129";
+  window.islandClientReady=true; // shell 41ed4dcef2c4d8f2
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // d2dc78aa9da380faf0828ef5f029e68d31e952563fb9fc4b24072ef686041a4f
+  // 923250cfc48030edd9105df8d7520dce5a829e3ecb1785ceb5916ae801fab7d6
 })();
 </script>
 </body>
