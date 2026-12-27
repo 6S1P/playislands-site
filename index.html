@@ -47,7 +47,7 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":671930,"hash":"6b70a7bfcfefcb5ca5b2035f6449950e6032617ec899ce8591eb9b8ae4958f26","parts":["95a71ded0644ea70a3446f0719b7833e50e5fda98c4a710a09cf40f233462d85","b37891cb8ea75006e869aed0cfd331236e18fba868c7f5b72373b7e933a5120c","cbfefd9972ddeead71c538246b32b6391fe8e7c38c743a2c4f8373d3b6d88680"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":674212,"hash":"29f0100d1d5d70640e3e295e2c37ddfb51de7a8f92c70299954b4ff623bcb537","parts":["95a71ded0644ea70a3446f0719b7833e50e5fda98c4a710a09cf40f233462d85","b37891cb8ea75006e869aed0cfd331236e18fba868c7f5b72373b7e933a5120c","0bb84acf2a0eed22c5ec43530368f05fcf4e2b799e6e40ef8430cb7b6fff1eb0"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -526,7 +526,7 @@ function dragonOperator(account,pub){
 // This cache contains static land and artwork only. A current account grant is
 // still required. The public starter file has its own key, separate from saves.
 function dragonScenery(asset){
-  const revision='bf7eacde19ed3e6f4422bc18deccd5f40bd65cbff6da8baa236e9429a712ec63',patch='76474634fb293123e070162905adc8847bcd9b1f14a4f628867a38ab1bb0c5b1';
+  const revision='7fbdecd33b338e8a369a51ce89bf6475110ed22351096352db7ff19bcf27ac43',patch='b057a0e1a24d8a2d6b53faef5bcad169d8bcd20414e7965267e0f72b127a464b';
   const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
   const enc=new TextEncoder(),subtle=crypto.subtle;
   const storage=async()=>caches.open(name);
@@ -1732,16 +1732,16 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // ceba928ddd494c69
-  window.dragon333Version="0.1.78";
-  window.islandClientReady=true; // shell cbc509c3de383717
+  const islandScript=document.currentScript; // b943703b1c52090e
+  window.dragon333Version="0.1.79";
+  window.islandClientReady=true; // shell f140686dbc56776f
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 6b70a7bfcfefcb5ca5b2035f6449950e6032617ec899ce8591eb9b8ae4958f26
+  // 29f0100d1d5d70640e3e295e2c37ddfb51de7a8f92c70299954b4ff623bcb537
 })();
 </script>
 </body>
