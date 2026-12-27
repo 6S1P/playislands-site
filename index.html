@@ -11,6 +11,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preconnect" href="https://api.playislands.net" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script>
 // On a phone the game is always sideways, also when the phone is held upright: the page then only holds a frame with the
 // game in it and turns that frame. Inside, everything is as on a wide screen, the places of the fingers too.
@@ -1591,6 +1592,7 @@ return new Promise(resolve=>{
   // Cache only the encrypted download. The signed-in account still supplies access each launch.
     const sources=['./island.bin','https://raw.githubusercontent.com/6S1P/6S1P.github.io/fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin',
       'https://cdn.jsdelivr.net/gh/6S1P/6S1P.github.io@fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin'];
+    sources.reverse();
     const want=1546810;
   const assetKey=new URL('./island.bin',location.href);
   assetKey.searchParams.set('version',"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34");
@@ -1967,7 +1969,9 @@ const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"97313988281010
 const islandPayload=(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
-  let preferred=0;
+  // Prefer the CDN on a cold start, then reuse a successful fallback.
+  // The cache key always stays on the original game origin.
+  let preferred=2;
   const store=(async()=>{try{return await caches.open('island-333-parts-v1');}catch{}})();
   const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
     n=>n.toString(16).padStart(2,'0')).join('');
@@ -1989,81 +1993,95 @@ const islandPayload=(function createDownloads(spec){
     async function part(index){
       const id=file.parts[index],name=id+'.bin',key=new URL(roots[0]+name,location.href).href;
       const start=index*spec.unit,bytes=output.subarray(start,start+spec.unit);
-      const update=n=>{positions[index]=n;report(positions.reduce((a,b)=>a+b,0));};
-      const cache=await store;
-      try{
-        const hit=await cache?.match(key);
-        if(hit){
-          const saved=new Uint8Array(await hit.arrayBuffer());
-          if(saved.length===bytes.length&&await digest(saved)===id){
-            bytes.set(saved);update(bytes.length);return;
-          }
-        }
-      }catch{}
-      // A trickle of bytes can outlive the login deadline without ever going
-      // idle. Try one backup on a slow piece, and cancel the loser on success.
-      const order=[preferred,...[0,1,2].filter(i=>i!==preferred),0];
-      const race=new AbortController();
-      const cancel=()=>race.abort();
-      stopped.signal.addEventListener('abort',cancel,{once:true});
-      let partial=new Uint8Array(0),wake,slow;
-      const delay=new Promise(resolve=>{wake=resolve;});
-      async function transfer(attempt){
-        if(stopped.signal.aborted||race.signal.aborted)throw Error('Stopped');
-        const req=new AbortController(),abort=()=>req.abort();
-        race.signal.addEventListener('abort',abort,{once:true});
-        const root=order[attempt],buffer=new Uint8Array(bytes.length);
-        let timer,offset=0;
-        if(attempt!==3&&partial.length<bytes.length){
-          offset=partial.length;buffer.set(partial);
-        }
-        const reset=()=>{clearTimeout(timer);timer=setTimeout(abort,8500);};
-        try{
-          reset();
-          const res=await fetch(roots[root]+name,{signal:req.signal,credentials:'omit',
-            referrerPolicy:'no-referrer',redirect:'error',cache:attempt===3?'reload':'default',
-            headers:offset?{Range:'bytes='+offset+'-'}:{}});
-          if(res.status===200)offset=0;
-          else if(res.status!==206||!offset)throw Error('Unavailable part');
-          const range=res.headers.get('Content-Range');
-          if(res.status===206&&range&&range!=='bytes '+offset+'-'+(bytes.length-1)+'/'+bytes.length)
-            throw Error('Invalid range');
-          const reader=res.body.getReader();
-          for(;;){
-            const {done,value}=await reader.read();
-            if(done)break;
-            if(value.length>bytes.length-offset){offset=0;throw Error('Oversize part');}
-            buffer.set(value,offset);offset+=value.length;reset();
-            if(offset>positions[index])update(offset);
-            if(offset>partial.length&&offset<bytes.length)partial=buffer.subarray(0,offset);
-          }
-          if(offset!==bytes.length)throw Error('Short part');
-          if(await digest(buffer)!==id){partial=new Uint8Array(0);throw Error('Invalid part');}
-          return {buffer,root};
-        }finally{
-          clearTimeout(timer);abort();race.signal.removeEventListener('abort',abort);
-        }
-      }
-      let last=0;
-      const check=()=>{
-        const n=positions[index];
-        if(n-last<32768){wake();return;}
-        last=n;slow=setTimeout(check,1800);
+      const update=n=>{
+        if(n<=positions[index])return;
+        positions[index]=n;report(positions.reduce((a,b)=>a+b,0));
       };
-      slow=setTimeout(check,1800);
-      try{
-        const main=transfer(0).catch(e=>{wake();throw e;});
-        const backup=delay.then(()=>transfer(1));
-        let winner;
-        try{winner=await Promise.any([main,backup]);}
-        catch{try{winner=await transfer(2);}catch{winner=await transfer(3);}}
-        cancel();
-        preferred=winner.root;
-        bytes.set(winner.buffer);update(bytes.length);
-        try{await cache?.put(key,new Response(bytes));}catch{}
-      }finally{
-        clearTimeout(slow);cancel();wake();stopped.signal.removeEventListener('abort',cancel);
+      async function cached(){
+        const hit=await (await store)?.match(key);
+        if(!hit)return;
+        const saved=new Uint8Array(await hit.arrayBuffer());
+        if(saved.length===bytes.length&&await digest(saved)===id)return saved;
       }
+      const local=cached().catch(()=>null);
+      let timer;
+      const hit=await Promise.race([local,new Promise(ok=>timer=setTimeout(ok,220))]);
+      clearTimeout(timer);
+      if(hit){bytes.set(hit);update(bytes.length);return;}
+      if(stopped.signal.aborted)throw Error('Stopped');
+      const order=[preferred,...[2,1,0].filter(r=>r!==preferred),0];
+      // Only race another route if a transfer stalls or trickles. Retain a
+      // private buffer per request so two responses can never mix writes.
+      return new Promise((resolve,reject)=>{
+        const active=new Set();
+        let done=false,step=0,prefix=new Uint8Array(0),watch;
+        const cancel=()=>finish();
+        function finish(data,root){
+          if(done)return;
+          done=true;clearTimeout(watch);
+          stopped.signal.removeEventListener('abort',cancel);
+          for(const c of active)c.abort();
+          if(!data){reject(Error('Unavailable part'));return;}
+          bytes.set(data);update(data.length);
+          if(root!==undefined){
+            preferred=root;
+            store.then(c=>c?.put(key,new Response(data))).catch(()=>{});
+          }
+          resolve();
+        }
+        stopped.signal.addEventListener('abort',cancel,{once:true});
+        local.then(data=>{if(data)finish(data);});
+        function monitor(){
+          const previous=positions[index];
+          watch=setTimeout(()=>{
+            if(done)return;
+            if(active.size<2&&positions[index]-previous<49152&&step<order.length)request();
+            if(step<order.length)monitor();
+          },1500);
+        }
+        async function request(){
+          const attempt=step++,root=order[attempt],req=new AbortController();
+          active.add(req);
+          const data=new Uint8Array(bytes.length);
+          let offset=attempt===3?0:prefix.length,timeout;
+          if(offset)data.set(prefix);
+          const reset=()=>{clearTimeout(timeout);timeout=setTimeout(()=>req.abort(),6000);};
+          try{
+            reset();
+            const res=await fetch(roots[root]+name,{signal:req.signal,credentials:'omit',priority:'high',
+              referrerPolicy:'no-referrer',redirect:'error',cache:attempt===3?'reload':'default',
+              headers:offset?{Range:'bytes='+offset+'-'}:{}});
+            if(res.status===200)offset=0;
+            else if(res.status!==206||!offset)throw Error('Unavailable part');
+            const range=res.headers.get('Content-Range');
+            if(res.status===206&&range&&range!=='bytes '+offset+'-'+(data.length-1)+'/'+data.length)
+              throw Error('Invalid range');
+            const reader=res.body.getReader();
+            for(;;){
+              const chunk=await reader.read();
+              if(chunk.done)break;
+              if(chunk.value.length>data.length-offset){offset=0;throw Error('Oversize part');}
+              data.set(chunk.value,offset);offset+=chunk.value.length;
+              if(done)return;
+              update(Math.min(offset,data.length-1));reset();
+              // A backup can continue the in-flight prefix. Each request
+              // copies it before reading and verifies the entire part.
+              if(offset>prefix.length&&offset<data.length)prefix=data.subarray(0,offset);
+            }
+            if(offset!==data.length)throw Error('Short part');
+            if(await digest(data)!==id){prefix=new Uint8Array(0);throw Error('Invalid part');}
+            finish(data,root);
+          }catch{
+            // The next route resumes from the longest available prefix.
+          }finally{
+            clearTimeout(timeout);req.abort();active.delete(req);
+            if(!done&&!active.size){
+              if(step<order.length)request();else finish();
+            }
+          }
+        }
+        request();monitor();
+      });
     }
     async function lane(){
       while(next<file.parts.length)await part(next++);
@@ -2110,9 +2128,9 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 1c2b6ba5e65044ce
-  window.dragon333Version="0.1.58";
-  window.islandClientReady=true; // shell 2300ba8237cebc98
+  const islandScript=document.currentScript; // 1ed28cd106e83c55
+  window.dragon333Version="0.1.59";
+  window.islandClientReady=true; // shell 892e6948e5aa8632
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
