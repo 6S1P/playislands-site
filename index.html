@@ -47,7 +47,7 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":682602,"hash":"74bced98f7145795d284246b51790c5bc42736e11409774b0966ebb338fce8b0","parts":["95a71ded0644ea70a3446f0719b7833e50e5fda98c4a710a09cf40f233462d85","c45c17c6c17edd1249bd5ace758e12c41e463d14a94886b03e2fec056ae29a43","5d11c4c268b66e997e6d46047ba06b5dfe1b0b06ec1ea8faa01005a82459c4de"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":693229,"hash":"2bf2178d60039343f51e4119bb6ce4a111478ff4e5bbf6771dd84b65faae718a","parts":["95a71ded0644ea70a3446f0719b7833e50e5fda98c4a710a09cf40f233462d85","14ca28236bb69eacd74efb3e82409cabfc202e72af733968ba1c0c7963205b14","e0a68554494cbd200d456c7a6c9723a73b6f9add84827e6e28f0b8d499bb33b1"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -526,7 +526,7 @@ function dragonOperator(account,pub){
 // This cache contains static land and artwork only. A current account grant is
 // still required. The public starter file has its own key, separate from saves.
 function dragonScenery(asset){
-  const revision='c5ba8842d12a9edc268d5927a3f2cb32adcfd9f31355993f09d7c94a835e57c4',patch='7ebab65526269cf78de9829584f974dc07d27221d7dbf90cba83d8bfbe2a80b1';
+  const revision='c5ba8842d12a9edc268d5927a3f2cb32adcfd9f31355993f09d7c94a835e57c4',patch='512142af7f9a204505d71eb2f66690a0d7d092d53633116069acc5ea22612440';
   const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
   const enc=new TextEncoder(),subtle=crypto.subtle;
   const storage=async()=>caches.open(name);
@@ -729,7 +729,7 @@ function dragonScenery(asset){
       <div class="setrow" data-page="video"><div>Render Distance</div><input id="rdRange" type="range" min="2" max="16" step="1"><div class="setval" id="rdVal"></div></div>
       <div class="setrow" data-page="video"><div>Far Land</div><input id="fogRange" type="range" min="0" max="6" step="1"><div class="setval" id="fogVal"></div></div>
       <div class="setrow" data-page="controls"><div>Mouse Sensitivity</div><input id="sensRange" type="range" min="4" max="30" step="1"><div class="setval" id="sensVal"></div></div>
-      <div class="lbtnrow"><div id="modeBtn" class="btn">Mode: <b>Creative</b></div><div id="calmBtn" class="btn">Monsters: <b>ON</b></div><div id="lookBtn" class="btn">Your Look...</div><div class="btn" data-go="sound">Music &amp; Sounds...</div><div class="btn" data-go="video">Video Settings...</div><div class="btn" data-go="controls">Controls...</div><div id="helpBtn" class="btn">How to Play...</div><div id="musBtn" class="btn" data-page="sound">Music: <b>ON</b></div><div id="keyBtn" class="btn" data-page="controls">Key Binds...</div><div id="dirBtn" class="btn" data-page="controls">Direct Links: <b>OFF</b></div><div id="internetBtn" class="btn" data-page="controls">Internet Links: <b>OFF</b></div><div id="linkStatus" class="sub" data-page="controls"></div><div class="sub" data-page="controls">Direct Links can share your IP with peers. For different networks, both enable Internet Links. Cloudflare sees your IP during setup.</div><div id="batBtn" class="btn" data-page="video">Battery Saver: <b>OFF</b></div></div>
+      <div class="lbtnrow"><div id="modeBtn" class="btn">Mode: <b>Creative</b></div><div id="calmBtn" class="btn">Monsters: <b>ON</b></div><div id="lookBtn" class="btn">Customize Skin...</div><div class="btn" data-go="sound">Music &amp; Sounds...</div><div class="btn" data-go="video">Video Settings...</div><div class="btn" data-go="controls">Controls...</div><div id="helpBtn" class="btn">How to Play...</div><div id="musBtn" class="btn" data-page="sound">Music: <b>ON</b></div><div id="keyBtn" class="btn" data-page="controls">Key Binds...</div><div id="dirBtn" class="btn" data-page="controls">Direct Links: <b>OFF</b></div><div id="internetBtn" class="btn" data-page="controls">Internet Links: <b>OFF</b></div><div id="linkStatus" class="sub" data-page="controls"></div><div class="sub" data-page="controls">Direct Links can share your IP with peers. For different networks, both enable Internet Links. Cloudflare sees your IP during setup.</div><div id="batBtn" class="btn" data-page="video">Battery Saver: <b>OFF</b></div></div>
       </div>
       <div id="setBtn2" class="btn done">Done</div>
   </div></div>
@@ -759,12 +759,12 @@ function dragonScenery(asset){
       <div class="half"><div class="btn lbtn" id="keyAll">Reset Keys</div><div class="btn lbtn" id="keyOk">Done</div></div>
   </div></div>
   <div id="lookP"><div class="lookPanel">
-      <div class="lhead"><h1>Your Look</h1><div class="sub">Everyone sees your changes · F3 to see yourself</div></div>
+      <div class="lhead"><h1>Customize Skin</h1><div class="sub">Everyone sees your changes · F3 to see yourself</div></div>
       <div class="lcols">
         <div class="lpreview">
           <div class="lscene">
-            <svg viewBox="0 0 60 100" shape-rendering="crispEdges" aria-hidden="true">
-              <path fill="#9acaf0" d="M0 24h60v60H0z"/><path fill="#b4ddf5" d="M0 42h60v31H0z"/>
+            <svg width="300" height="500" viewBox="0 0 60 100" shape-rendering="crispEdges" aria-hidden="true">
+              <path fill="#80b3e3" d="M0 0h60v100H0z"/><path fill="#9acaf0" d="M0 24h60v60H0z"/><path fill="#b4ddf5" d="M0 42h60v31H0z"/>
               <path fill="#e8f5ff" d="M0 16h6v-3h6v3h5v3H0zM44 29h4v-3h9v2h3v5H44z"/>
               <path fill="#7cabae" d="M0 55h5v-4h6v-4h5v6h5v4h16v-6h7v-4h6v4h5v3h5v20H0z"/>
               <path fill="#568659" d="M0 57h6v3h6v3h7v4h22v-5h6v-3h6v-3h7v22H0z"/>
@@ -775,14 +775,18 @@ function dragonScenery(asset){
             </svg>
             <canvas id="lookCv" aria-label="Character preview"></canvas>
           </div>
+          <div class="lookTools"><button id="lookZoom" type="button">Zoom in</button><button id="lookTurn" type="button">Turn</button></div>
           <span><i data-px="swap"></i> Drag to turn</span>
         </div>
         <div class="lchoices">
-          <div class="lmodel" role="group" aria-label="Character"><span>Character</span><button id="lookBoy" type="button">Boy</button><button id="lookGirl" type="button">Girl</button></div>
-          <div id="lookRows"></div>
+          <div id="lookTabs" role="group" aria-label="Appearance categories"></div>
+          <div id="lookScroll">
+            <div class="lmodel" id="lookModel" role="group" aria-label="Character"><span>Character</span><button id="lookBoy" type="button">Boy</button><button id="lookGirl" type="button">Girl</button></div>
+            <div id="lookRows"></div>
+          </div>
+          <div class="lactions"><button id="lookRnd" type="button"><i data-px="dice"></i> Random</button><button id="lookUndo" type="button">Revert</button><button id="lookOk" type="button">Done</button></div>
         </div>
       </div>
-      <div class="lactions"><button id="lookRnd" type="button"><i data-px="dice"></i> Random</button><button id="lookOk" type="button">Done</button></div>
   </div></div>
   <canvas id="map"></canvas>
   <div id="goalP" class="gui scr"><div class="gbox" id="gbox"></div></div>
@@ -796,7 +800,7 @@ function dragonScenery(asset){
       <h1 class="pz">Game Menu</h1>
       <div id="nameRow" class="tl"><label for="nameIn">Your Name</label><input id="nameIn" type="text" maxlength="16" placeholder="type it here" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"></div>
       <div class="btn play" id="playTxt">loading...</div>
-      <div class="two2 pz"><div class="btn" id="goalBtn">Goals</div><div class="btn" id="mapBtn">World Map</div><div class="btn" id="lookBtn2">Your Look...</div><div class="btn" id="pauseKeys">Key Binds...</div></div>
+      <div class="two2 pz"><div class="btn" id="goalBtn">Goals</div><div class="btn" id="mapBtn">World Map</div><div class="btn" id="lookBtn2">Customize Skin...</div><div class="btn" id="pauseKeys">Key Binds...</div></div>
       <div class="btn" id="setBtn">Options...</div>
       <div class="btn pz" id="quitBtn">Save and Quit to Title</div>
     </div>
@@ -1732,16 +1736,16 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 876fa3cf754ee4d3
-  window.dragon333Version="0.1.87";
-  window.islandClientReady=true; // shell 1dd0b9d439b6e7c4
+  const islandScript=document.currentScript; // 2c1e80c2776c7aea
+  window.dragon333Version="0.1.88";
+  window.islandClientReady=true; // shell 5e03de4f36425f19
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 74bced98f7145795d284246b51790c5bc42736e11409774b0966ebb338fce8b0
+  // 2bf2178d60039343f51e4119bb6ce4a111478ff4e5bbf6771dd84b65faae718a
 })();
 </script>
 </body>
