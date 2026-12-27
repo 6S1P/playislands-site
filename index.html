@@ -47,7 +47,7 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":695313,"hash":"0b28aa252c6321b091931d453e782fbaa66021ead07c8d2f383fa76e621a8f73","parts":["95a71ded0644ea70a3446f0719b7833e50e5fda98c4a710a09cf40f233462d85","3462269099a629dc043a69488502ad5947d6f8822f80ab4800c37417b8b6a58c","a359628441a22365aacdcc4378348593eb7ccfd975de847c518646b3ee4a3e6f"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":707287,"hash":"ef01c22a3771e13fa98ea102fdfa824413ead98ae3c37438be6517349ca8eb61","parts":["77be972eee1da3ac33e126ec178dc17155b5f004fc48986bd20c6b5fad97ef84","1c11884f3e55892848288f18bdf855394dd603cf61e23f6cd72637c13ad0c96a","f695715953a4ff8c32303734090bdaa19a939a0f6cb67f7b2d5968566e198c6a"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -179,8 +179,8 @@ const islandPayload=document.documentElement.className==='shell'?null:(function 
     return ready??=(async()=>{
       const packed=await load(spec.patch);
       const code=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-      const install=new Function('files','return (async()=>{\n'+code+'\n})();');
-      return {code,install};
+      const {prepare,install}=new Function(code)();
+      return {code,prepare,install};
     })().catch(()=>{ready=null;throw Error('Could not load Island updates. Retry to resume.');});
   }
   return {patch,base:(signal,report)=>load(spec.base,signal,report)};
@@ -213,421 +213,14 @@ const islandEarly=islandPayload&&(function beginIslandDownloads(payload,spec){
   }};
 })(islandPayload,islandRelease);
 </script>
-<script>
-// Blockcraft's own lettering, shared with the menu prototype.
-(()=>{
-// ---- the letters: 5 wide, 8 high, a base 32 digit a row. The browser gets them as a font that is put together here ----
-const ABC="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?'\"()[]{}<>/\\+-=_*&%#@$|~`^×·•…ß°",
- BITS='ehhvhhh0uhhuhhu0ehggghe0uhhhhhu0vgguggv0vgguggg0fggjhhf0hhhvhhh0s88888s01111hhe0hikokih0ggggggv0hrllhhh0hpljhhh0ehhhhhe0uhhuggg0ehhhlid0uhhukih0fgge11u0v4444440hhhhhhe0hhhhaa40hhhllrh0hha4ahh0hha44440v1248gv000e1fhf0ggmphhu000ehghe011djhhf000ehvgf068u8888000fhhf1uggmphhh0g0ggggg010111hheggikoki0gggggg8000qllhh000uhhhh000ehhhe000mphugg00djhf1100mpggg000fge1u088s8884000hhhjd000hhha4000hhlla000ha4ah000hhhf1u00v248v0ehjlphe04c4444e0eh1248v0eh161he026aiv220vgu11he068guhhe0v1124440ehhehhe0ehhf12c000000gg000000ggg0gg00gg00gg00gggggggg0g0eh124040gg000000kk00000048ggg840g84448g0sgggggs0s44444s0488g8840g88488g0248g8420g84248g0122488g0g88422100044v440000v000000v00v000000000v00k8k000cicdiid0ji448ip0aavavaa0ehnlngf04fge1u40gggggggg009li000g80000004ah0000000ha4ah0000oo00000cuuc00000000l0cikmhhm08k800000';
-function letters(){
-  const G=[[0,null,4]],base={},put=(c,r)=>{let w=0;for(let x=0;x<5;x++)if(r.some(q=>q>>4-x&1))w=x+1;G.push([c,r,w+1]);};
-  [...ABC].forEach((c,i)=>{base[c]=[0,0,...[...BITS.substr(i*8,8)].map(q=>parseInt(q,32))];put(c.charCodeAt(0),base[c]);});G.push([32,null,4],[160,null,4]);
-  const MARK={'\u0300':[8,4],'\u0301':[2,4],'\u0302':[4,10],'\u0303':[9,22],'\u0308':[10,0],'\u030a':[4,10,4],'\u030c':[10,4],'\u0327':[4]}; // the same letters with something above them
-  for(let c=0xc0;c<0x180;c++){
-    const [a,m,z]=String.fromCharCode(c).normalize('NFD');if(z||!m||!MARK[m]||!base[a])continue;
-    let r=[...base[a]],k=MARK[m];if(a==='i'){r=r.map((q,i)=>i<4?0:q>>1);k=k.map(q=>q<<1&28);}
-    if(m==='\u0327')r[9]|=4;else{const top=r.findIndex((q,i)=>q&&(i>3||a<'a'));k.forEach((q,i)=>r[Math.max(0,top-k.length+i)]|=q);}
-    put(c,r);
-  }
-  G.sort((a,b)=>a[0]-b[0]);
-  const U=128,s=(a,...v)=>{for(const x of v)a.push(x>>8&255,x&255);return a;},l=(a,...v)=>{for(const x of v)s(a,x>>>16,x);return a;};
-  const glyf=[],loca=[0],hmtx=[],n=G.length;let most=0;
-  for(const [,r,w] of G){
-    s(hmtx,w*U,0);
-    if(r){
-      const box=[];r.forEach((q,y)=>{for(let x=0;x<5;x++){if(!(q>>4-x&1))continue;const a=x;while(x<4&&q>>3-x&1)x++;const o=box.find(b=>b[0]===a&&b[1]===x+1&&b[3]===y);if(o)o[3]++;else box.push([a,x+1,y,y+1]);}});
-      const Y=y=>(9-y)*U,xy=box.flatMap(([a,b,t,e])=>[[a*U,Y(e)],[a*U,Y(t)],[b*U,Y(t)],[b*U,Y(e)]]),X=xy.map(p=>p[0]),V=xy.map(p=>p[1]);most=Math.max(most,box.length);
-      s(glyf,box.length,Math.min(...X),Math.min(...V),Math.max(...X),Math.max(...V),...box.map((_,i)=>i*4+3),0);
-      for(let i=0;i<xy.length;i++)glyf.push(1);
-      for(const k of [0,1])xy.forEach((p,i)=>s(glyf,p[k]-(i?xy[i-1][k]:0)));
-      while(glyf.length&3)glyf.push(0);
-    }
-    loca.push(glyf.length);
-  }
-  const C=G.slice(1),m=C.length+1,lg=Math.floor(Math.log2(m)),T={
-    'OS/2':l(s([],0,640,400,5,0,512,512,0,0,512,512,0,512,128,384,0,0,0,0,0,0),0,0,0,0,0x20202020).concat(s([],0x40,32,C[C.length-1][0],7*U,-U,0,9*U,U)),
-    cmap:s(l(s([],0,1,3,1),12),4,16+m*8,0,m*2,2<<lg,lg,m*2-(2<<lg),...C.map(g=>g[0]),65535,0,...C.map(g=>g[0]),65535,...C.map((g,i)=>i+1-g[0]),1,...Array(m).fill(0)),
-    glyf,head:s(l(s([],1,0,1,0),0,0x5f0f3cf5),3,8*U,0,0,0,0,0,0,0,0,0,-U,6*U,9*U,0,8,2,1,0),hhea:s([],1,0,7*U,-U,0,6*U,0,0,5*U,1,0,0,0,0,0,0,0,n),hmtx,loca:l([],...loca),
-    maxp:s([],1,0,n,most*4,most,0,0,1,0,0,0,0,0,0,0,0),name:s([],0,0,6),post:l([],0x30000,0,0,0,0,0,0,0)};
-  const tags=Object.keys(T).sort(),head=s([],1,0,tags.length,128,3,tags.length*16-128),body=[];
-  for(const t of tags){for(const c of t)head.push(c.charCodeAt(0));l(head,0,12+tags.length*16+body.length,T[t].length);for(const b of T[t])body.push(b);while(body.length&3)body.push(0);}
-  return new Uint8Array(head.concat(body)).buffer;
-}
-try{const f=new FontFace('Blockcraft',letters(),{weight:'100 900'});document.fonts.add(f);f.load().catch(()=>{});}catch(e){}
-})();
-// Our own pixel pictures for buttons and texts: no emojis, which every phone draws differently. # full, = lighter, + half.
-</script>
+
 <style id="islandGameStyle">
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 :root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--hg:2}
 .shell body>*{display:none}.shell #sideways{display:block;position:fixed;left:0;top:0;border:0;transform-origin:0 0;background:#000}
 #ui{display:none}</style>
-<script>/* Island launch */
-// The install event belongs to the top-level page, even when the game is rotated in a frame.
-if(window===window.top){
-  window.addEventListener('beforeinstallprompt',event=>{
-    event.preventDefault();
-    window.islandPrompt=event;
-    window.dispatchEvent(new Event('island-install-ready'));
-  });
-  window.addEventListener('appinstalled',()=>{
-    window.islandInstalled=true;
-    window.islandPrompt=null;
-    window.dispatchEvent(new Event('island-install-ready'));
-  });
-  if(navigator.serviceWorker){
-    const sw=navigator.serviceWorker;
-    const first=!sw.controller||!sw.controller.scriptURL.endsWith('/island-sw.js');
-    // A first visit can otherwise fetch the entire page twice while the
-    // bundle is still arriving. The rotated game signals its parent too.
-    const playable=new Promise(ok=>window.addEventListener('island-playable',ok,{once:true}));
-    sw.register('./island-sw.js',{scope:'./'}).then(reg=>{
-      if(document.documentElement.className==='shell'||'ontouchstart' in window&&matchMedia('(pointer:coarse)').matches){
-        sw.ready.then(active=>{if(active.scope===reg.scope)active.active?.postMessage('phone');});
-      }
-      if(!first){
-        // Check for new releases on an idle sign-in screen. During a join
-        // the game takes over this check once it has opened.
-        setTimeout(()=>{
-          const game=document.getElementById('sideways')?.contentWindow||window;
-          if(!game.islandAccount&&game.document.querySelector('#acct:not(.quick) #acGo:not(:disabled)'))
-            sw.controller?.postMessage('check-333');
-        },4500);
-        return;
-      }
-      // A player can return before the first join completes. Let the worker
-      // reuse this navigation from the HTTP cache without a second transfer.
-      const parsed=document.readyState==='loading'
-        ?new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true})):Promise.resolve();
-      Promise.all([parsed,sw.ready]).then(([,active])=>{
-        const revision=window.dragon333Version;
-        if(revision&&active.scope===reg.scope)active.active?.postMessage({prime333:revision});
-      }).catch(()=>{});
-      const warm=()=>sw.ready.then(active=>{if(active.scope===reg.scope)active.active?.postMessage('warm');});
-      playable.then(warm);
-    }).catch(()=>{});
-  }
-}
-function offerIslandInstall(){
-  let host=window;
-  try{if(window.frameElement?.id==='sideways')host=parent;}catch{}
-  const mobile=host.matchMedia('(pointer:coarse)').matches;
-  const standalone=host.matchMedia('(display-mode: standalone)');
-  const settings=document.getElementById('settings');
-  const group=document.createElement('details');
-  group.className='browserOptions';group.dataset.page='controls';
-  group.innerHTML='<summary class="btn">Browser options</summary><button type="button" class="btn installIsland">Install Island</button>';
-  settings.querySelector('.optl').append(group);
-  // Reopening Controls always requires a fresh, deliberate expansion.
-  new MutationObserver(()=>{
-    if(settings.dataset.p!=='controls')group.open=false;
-  }).observe(settings,{attributes:true,attributeFilter:['data-p']});
-  group.ontoggle=()=>{if(group.open)group.scrollIntoView({block:'nearest'});};
-  const button=group.querySelector('button');
-  button.onclick=async e=>{
-    e.stopPropagation();
-    if(host.islandPrompt){
-      const event=host.islandPrompt;host.islandPrompt=null;
-      try{await event.prompt();await event.userChoice;}catch{}finally{update();}
-      return;
-    }
-    const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
-    const box=document.createElement('dialog');box.className='islandHelp';
-    box.innerHTML='<form method="dialog"><h2>Add Island to Home Screen</h2><p></p><button>Got it</button></form>';
-    box.querySelector('p').textContent=apple?'In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.':'Open your browser menu and choose Install app or Add to Home screen. Confirm to add Island.';
-    box.onclose=()=>box.remove();document.body.append(box);box.showModal();
-  };
-  function update(){
-    group.hidden=host.navigator.standalone||standalone.matches||!!host.islandInstalled||(!mobile&&!host.islandPrompt);
-    if(group.hidden)group.open=false;
-  }
-  update();
-  host.addEventListener('island-install-ready',update);
-  standalone.addEventListener?.('change',update);
-  window.addEventListener('pagehide',()=>{
-    host.removeEventListener('island-install-ready',update);
-    standalone.removeEventListener?.('change',update);
-  },{once:true});
-}
 
-// The last inline script includes the published world patch, even on releases
-// where the encrypted base and the login screen haven't changed.
-async function watchIslandUpdates(script,account){
-  const sw=navigator.serviceWorker;
-  if(!sw||!script||!account||window.BATTLE)return;
-  const key='island.333.update',pause=document.getElementById('overlay');
-  const bytes=new TextEncoder().encode(script.textContent);
-  const version=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).join('.');
-  let previous;
-  try{
-    previous=JSON.parse(sessionStorage.getItem(key));
-    if(previous?.pause&&Date.now()-previous.at<90000){
-      previous.pause=false;sessionStorage.setItem(key,JSON.stringify(previous));
-      // Enter the same menu after loading. Don't leave an unattended player running.
-      const restore=new MutationObserver(()=>{
-        if(document.getElementById('acct'))return;
-        restore.disconnect();account.pauseAfterUpdate?.();
-      });
-      if(document.getElementById('acct'))restore.observe(document.body,{childList:true});
-      else account.pauseAfterUpdate?.();
-    }
-  }catch{}
-  let target,last=0,timer,busy=false,nextTry=0;
-  const note=document.createElement('div');
-  note.id='islandUpdate';note.setAttribute('role','status');note.hidden=true;
-  document.body.append(note);
-  function tell(text){note.hidden=!text;note.textContent=text;}
-  function safe(){
-    return !document.hidden&&navigator.onLine&&!document.querySelector('dialog[open]')&&
-      !document.activeElement?.matches('input,textarea,[contenteditable=true]')&&account.canUpdate?.();
-  }
-  async function apply(){
-    if(busy||!target||!safe()||Date.now()<nextTry)return;
-    busy=true;
-    const modal=document.createElement('dialog');
-    modal.className='islandHelp';modal.textContent='Saving your progress and updating Island…';
-    modal.oncancel=e=>e.preventDefault();
-    const block=e=>{e.preventDefault();e.stopImmediatePropagation();};
-    window.addEventListener('keydown',block,true);
-    try{
-      sessionStorage.setItem(key,JSON.stringify({from:version,to:target,at:Date.now(),pause:true}));
-      document.body.append(modal);modal.showModal();
-      tell('');
-      if(await account.travel())return;
-    }catch{}
-    try{sessionStorage.removeItem(key);}catch{}
-    window.removeEventListener('keydown',block,true);
-    modal.remove();busy=false;nextTry=Date.now()+60000;
-    tell('Update waiting for a successful save.');
-    setTimeout(()=>{if(!busy)tell('');},5000);
-  }
-  let since=0;
-  function tick(){
-    if(busy)return;
-    if(!target||!safe()||Date.now()<nextTry){
-      if(since)tell('');
-      since=0;return;
-    }
-    if(!since)since=Date.now();
-    const left=Math.ceil((since+5000-Date.now())/1000);
-    if(left>0)tell('Island will update in '+left+'s. Select Back to Game to postpone.');
-    else apply();
-  }
-  function check(){
-    if(busy||document.hidden||!navigator.onLine||Date.now()-last<30000)return;
-    const worker=sw.controller;
-    if(!worker?.scriptURL.endsWith('/island-sw.js'))return;
-    last=Date.now();
-    worker.postMessage('check-333');
-  }
-  sw.addEventListener('message',e=>{
-    if(e.source!==sw.controller||e.data?.type!=='island-333-version'||busy)return;
-    const fresh=e.data.version;
-    if(fresh===version){if(!target)return;target=null;since=0;clearInterval(timer);timer=null;tell('');return;}
-    if(!fresh||fresh===target)return;
-    // Skip rollbacks from stale CDN edges and never restart repeatedly on a bad response.
-    if(previous&&Date.now()-previous.at<300000&&(fresh===previous.from||fresh===previous.to))return;
-    if(e.data.modified&&e.data.modified<Date.parse(document.lastModified)-1000)return;
-    target=fresh;
-    tell('Island update ready. It will install when you pause.');
-    setTimeout(()=>{if(!since&&!busy)tell('');},5500);
-    if(!timer)timer=setInterval(tick,500);
-    tick();
-  });
-  sw.addEventListener('controllerchange',check);
-  setTimeout(check,4000);
-  setInterval(check,120000);
-  for(const event of ['online','pageshow'])window.addEventListener(event,check);
-  document.addEventListener('visibilitychange',()=>{if(since)tell('');since=0;check();});
-  new MutationObserver(()=>{if(pause.style.display==='flex')check();}).observe(pause,{attributes:true,attributeFilter:['style']});
-}
-
-// Live data only. No remote scripts, expressions, or changes to authority.
-function watchDragonTuning(account){
-  const key='island.333.tuning.v1';
-  // Ignore cached settings from before separate sprint flight.
-  account.live={revision:3,sprint:7.48,flight:8,moonlight:1,rain:0.49};
-  function apply(data){
-    if(data?.schema!==1||!Number.isSafeInteger(data.revision)||data.revision<=account.live.revision)return;
-    const {schema,revision,sprint,flight,moonlight,rain}=data;
-    const valid=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
-    if(!valid(sprint,5,10)||!valid(flight,8,18)||!valid(moonlight,.35,1)||!valid(rain,.1,.8))return;
-    account.live=Object.freeze({schema,revision,sprint,flight,moonlight,rain});
-    try{localStorage.setItem(key,JSON.stringify(account.live));}catch{}
-  }
-  try{apply(JSON.parse(localStorage.getItem(key)));}catch{}
-  let last=0,reading=false;
-  async function check(){
-    if(reading||document.hidden||!navigator.onLine||Date.now()-last<10000)return;
-    reading=true;last=Date.now();
-    const c=new AbortController(),timeout=setTimeout(()=>c.abort(),10000);
-    try{
-      const r=await fetch('./island-live.json',{signal:c.signal,cache:'no-cache',credentials:'omit',redirect:'error'});
-      if(r.ok)apply(await r.json());
-    }catch{}finally{clearTimeout(timeout);reading=false;}
-  }
-  setInterval(check,60000);
-  window.addEventListener('online',check);
-  document.addEventListener('visibilitychange',check);
-  check();
-}
-
-// Signed-in 333 only. Keep the signing secret off the account server. The
-// revocation marker in the player's profile is never sufficient to grant OP.
-function dragonOperator(account,pub){
-  const id=account.room+'/'+account.id+'/'+pub;
-  function record(action){
-    return new Promise((resolve,reject)=>{
-      const request=indexedDB.open('island-333-operator',1);
-      request.onupgradeneeded=()=>request.result.createObjectStore('devices');
-      request.onerror=()=>reject(request.error);
-      request.onblocked=()=>reject(Error('Device storage busy'));
-      request.onsuccess=()=>{
-        const db=request.result;
-        db.onversionchange=()=>db.close();
-        try{
-          const tx=db.transaction('devices','readwrite'),q=action(tx.objectStore('devices'),id);
-          tx.oncomplete=()=>resolve(q.result);
-          tx.onabort=()=>reject(tx.error);
-        }catch(e){reject(e);}
-        finally{db.close();}
-      };
-    });
-  }
-  const aad=()=>new TextEncoder().encode(id+'/'+(account.opEpoch||'initial')+(account.role?.revision?'/'+account.role.revision:''));
-  const revoked='island.333.deop.'+id;
-  let generation=0;
-  return {
-    async read(){
-      const row=await record((s,k)=>s.get(k));
-      if(!row||localStorage.getItem(revoked))return;
-      return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:row.iv,additionalData:aad()},row.key,row.box));
-    },
-    async keep(bytes){
-      const n=++generation;
-      const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-      const iv=crypto.getRandomValues(new Uint8Array(12));
-      const box=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad()},key,bytes);
-      if(n!==generation)return;
-      await record((s,k)=>s.put({iv,key,box},k));
-      if(n===generation)localStorage.removeItem(revoked);
-    },
-    async clear(){
-      generation++;
-      try{localStorage.setItem(revoked,'1');}catch{}
-      account.opEpoch=crypto.randomUUID();
-      account.capture?.();account.checkpoint();
-      await record((s,k)=>s.delete(k));
-    }
-  };
-}
-
-// This cache contains static land and artwork only. A current account grant is
-// still required. The public starter file has its own key, separate from saves.
-function dragonScenery(asset){
-  const revision='7b7ee3adcf211e8e038cdb66a31686cc0a2550a9625fcd71e08e8ffe0a2ee3aa',patch='3c0b8a7d99c6a2c8b3b980dbfcc8d0f99ce91b2d3abeb1a84ed71bae714afb75';
-  const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
-  const enc=new TextEncoder(),subtle=crypto.subtle;
-  const storage=async()=>caches.open(name);
-  const lookup=suffix=>storage().then(c=>c.match(url+suffix)).catch(()=>null);
-  const local=lookup(''),tileRead=lookup('-tile'),levelRead=lookup('-levels');
-  const same=hit=>hit?.headers.get('x-island-version')===revision;
-  // The encrypted bundle already contains the terrain. Reuse a previous
-  // starter locally, but never transfer a second copy of the scenery.
-  const starter=local.then(async hit=>{
-    if(same(hit))return;
-    const response=await fetch('./island-start.bin?v='+revision,{credentials:'omit',referrerPolicy:'no-referrer',
-      mode:'same-origin',cache:'only-if-cached',signal:AbortSignal.timeout?.(300)});
-    if(!response.ok||Number(response.headers.get('content-length'))>12000000)return;
-    return response.arrayBuffer();
-  }).catch(()=>null);
-  const scenes=local.then(hit=>same(hit)?hit.arrayBuffer():null).catch(()=>null);
-  const tiles=tileRead.then(hit=>same(hit)?hit.arrayBuffer():null).catch(()=>null);
-  const levels=levelRead.then(hit=>same(hit)?hit.arrayBuffer():null).catch(()=>null);
-  async function open(key,bytes,aad){
-    return subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(bytes,0,12),...(aad?{additionalData:aad}:{})},key,new Uint8Array(bytes,12));
-  }
-  async function store(key,bytes,suffix){
-    const iv=crypto.getRandomValues(new Uint8Array(12));
-    const cipher=await subtle.encrypt({name:'AES-GCM',iv},key,bytes);
-    await (await storage()).put(url+suffix,new Response(new Blob([iv,cipher]),{headers:{'x-island-version':revision}}));
-  }
-  function decode(data){
-    const len=new DataView(data).getUint32(0,true);
-    const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,len)));
-    let offset=(len+11)&~7;
-    const read=(T,n)=>{const a=new T(data,offset,n);offset+=(a.byteLength+7)&~7;return a;};
-    const atlas=read(Uint8ClampedArray,meta.width*meta.height*4),base=read(Uint8Array,meta.length);
-    if(offset!==data.byteLength)throw Error('Invalid scenery');
-    return {atlas,width:meta.width,height:meta.height,base};
-  }
-  async function matchesRelease(){
-    if(!window.islandClientReady&&document.readyState==='loading'){
-      await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true}));
-    }
-    const script=(await islandPayload.patch()).code;
-    // Publishers that change the world patch without regenerating the launch
-    // metadata must never load stale terrain.
-    const a=script.indexOf('// Dragon Test '+'333 updates'),b=script.indexOf('// Island display '+'labels',a);
-    const hash=await subtle.digest('SHA-256',enc.encode(script.slice(a,b)));
-    return a>=0&&b>a&&Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')===patch;
-  }
-  return async (raw,id,starterKey)=>{
-    // A large update can still be in flight. Open read-only local scenery
-    // concurrently, but never expose or write it until the patch matches.
-    const verified=matchesRelease().catch(()=>false);
-    const salt=enc.encode(revision);
-    const root=await subtle.importKey('raw',raw,'HKDF',false,['deriveKey']);
-    const derive=info=>subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:enc.encode(info+asset.href)},root,
-      {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-    const [key,tileKey,levelKey]=await Promise.all([derive(name),derive('tile:'+id+':'),derive('textures-v1:')]);
-    const tile={save:async blob=>store(tileKey,await blob.arrayBuffer(),'-tile')};
-    const read=async(pending,k,max)=>{
-      const data=await pending;
-      if(data?.byteLength>28&&data.byteLength<max)return open(k,data).catch(()=>null);
-    };
-    const [previous,saved,maps,valid]=await Promise.all([
-      read(tiles,tileKey,4000030),read(scenes,key,48000000),read(levels,levelKey,4000030),verified
-    ]);
-    if(!valid)return;
-    tile.data=previous;
-    tile.levels=maps;
-    tile.keepLevels=async blob=>store(levelKey,await blob.arrayBuffer(),'-levels');
-    if(saved)try{return {tile,...decode(saved)};}catch{}
-    if(!saved&&/^[a-f0-9]{64}$/.test(starterKey)){
-      try{
-        const bytes=await Promise.race([starter,new Promise(ok=>setTimeout(ok,145))]);
-        if(bytes?.byteLength>28&&bytes.byteLength<12000000){
-          const startKey=await subtle.importKey('raw',Uint8Array.from(starterKey.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt']);
-          const packed=await open(startKey,bytes,salt);
-          const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
-          const plain=await new Response(stream).arrayBuffer(),length=new DataView(plain).getUint32(0,true);
-          if(length>48000000||plain.byteLength-length>4000004)throw Error('Invalid starter');
-          const data=plain.slice(4,4+length),art=decode(data);
-          const mesh=plain.slice(4+length);
-          if(!tile.data&&mesh.byteLength)tile.data=mesh;
-          setTimeout(()=>{
-            store(key,data,'').catch(()=>{});
-            if(!previous&&mesh.byteLength)store(tileKey,mesh,'-tile').catch(()=>{});
-          },250);
-          performance.mark('island-starter-ready');
-          return {tile,...art};
-        }
-      }catch{} // no compatible starter on this release, generate locally
-    }
-    return {tile,save:async (isle,atlas)=>{
-      const base=isle.packScenery(),{width,height}=atlas;
-      const pixels=atlas.getContext('2d').getImageData(0,0,width,height).data;
-      const meta=enc.encode(JSON.stringify({width,height,length:base.byteLength}));
-      const head=new Uint8Array((meta.length+11)&~7);
-      new DataView(head.buffer).setUint32(0,meta.length,true);head.set(meta,4);
-      const input=await new Blob([head,pixels,base]).arrayBuffer();
-      await store(key,input,'');
-    }};
-  };
-}
-/* end Island launch */</script>
 </head>
 <body class="first">
 <script>(()=>{
@@ -649,166 +242,6 @@ function dragonScenery(asset){
     return;
   }
 })();</script>
-<div id="ui">
-  <div id="wtint"></div>
-  <div id="hudg" class="gui">
-    <div id="sleepFade"></div>
-    <div id="dmgflash"></div>
-    <div id="hud"></div>
-    <div id="fx"></div>
-    <div id="chat"></div>
-    <div id="blockname"></div>
-
-    <canvas id="hearts" width="82" height="13"></canvas><canvas id="food" width="82" height="13"></canvas><canvas id="armor" width="82" height="13"></canvas><canvas id="airRow" width="82" height="13"></canvas>
-    <div id="xp"><div id="xpfill"></div></div><div id="lvl"></div>
-    <div id="hotbar"></div>
-    <div id="bossbar"><div id="bossfill"></div><span></span></div>
-    <div id="notices">
-      <div id="toasts"></div>
-      <div class="toast" id="hint">press a key or click to look around</div>
-    </div>
-    <div id="players"></div>
-  </div>
-  <div id="xh"></div>
-  <div id="vcur"></div>
-  <div id="death" class="gui scr"><h1>You Died!</h1><div class="sub" id="deathTxt"></div><div class="sub">Score: <b id="deathN"></b></div><div class="sub" id="deathAt"></div>
-    <div class="box"><div class="btn play" id="deadBtn">Respawn</div><div class="btn" id="deadQuit">Title Screen</div></div></div>
-  <div id="inv" class="gui">
-    <div class="ipanel" id="inventoryPanel">
-      <div id="bagHead">
-        <label id="bagSearch"><i data-px="find"></i>
-        </label>
-        <button id="bagClear" aria-label="Clear search" hidden><i data-px="x"></i></button>
-        <button id="bagClose" aria-label="Close inventory"><i data-px="x"></i></button>
-      </div>
-      <nav id="folders" aria-label="Creative folders"></nav>
-      <div class="ititle" id="catalogTitle"></div>
-      <div class="ihint" id="ihint"></div>
-      <div id="catalogBody"></div>
-    </div>
-
-    <div class="ipanel" id="iwin"><canvas id="ibg"></canvas>
-      <div id="ititle"></div>
-      <div id="invbody"></div>
-      <input id="bagQ" type="text" maxlength="40" placeholder="Search..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-    </div>
-    <div class="ipanel book" id="ibook"><canvas id="bbg"></canvas><input id="recQ" type="text" maxlength="40" placeholder="Search..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><div id="recipes"></div></div>
-    <div id="curitem"></div>
-    <div id="tip"></div>
-  </div>
-  <div id="touch">
-    <div id="joyZone"></div>
-    <div id="joy"><i data-px="stick"></i><div id="nub"><i data-px="knob"></i></div></div>
-    <div id="pad"></div>
-    <div id="dig"></div>
-    <div id="tbtns">
-      <button class="tb" id="bRun" aria-label="run"><i data-px="run"></i></button>
-      <button class="tb" id="bJump" aria-label="jump or up"><i data-px="up"></i></button>
-      <button class="tb" id="bGuard" aria-label="sneak or down"><i data-px="sneak"></i></button>
-      <button class="tb" id="bMine" aria-label="dig or hit"><i data-px="dig"></i></button>
-      <button class="tb" id="bPlace" aria-label="use or place"><i data-px="put"></i></button>
-      <button class="tb" id="bInv" aria-label="inventory"><i data-px="dots"></i></button>
-    </div>
-    <div id="ttop">
-      <button class="tb" id="bGoal" aria-label="Goals and messages"><i data-px="star"></i></button>
-      <button class="tb" id="bMap" aria-label="map"><i data-px="map"></i></button>
-      <button class="tb" id="bChat" aria-label="chat"><i data-px="chat"></i></button>
-      <button class="tb" id="bMenu" aria-label="menu"><i data-px="pause"></i></button>
-    </div>
-    <button class="tb" id="bX" aria-label="close"><i data-px="x"></i></button>
-  </div>
-  <div id="commandP"><div class="panel" role="dialog" aria-labelledby="commandTitle">
-      <h1 id="commandTitle">COMMANDS</h1>
-      <div id="commandList" tabindex="0"></div>
-      <button type="button" class="lbtn" id="commandDone">DONE</button>
-  </div></div>
-  <div id="settings" class="gui scr"><div class="panel">
-      <h1 id="optT">Options</h1>
-      <div class="cats"><div class="btn" data-go="main">General</div><div class="btn" data-go="video">Video</div><div class="btn" data-go="sound">Sounds</div><div class="btn" data-go="controls">Controls</div></div>
-      <div class="optl">
-      <div class="setrow" data-page="video"><div>Render Distance</div><input id="rdRange" type="range" min="2" max="16" step="1"><div class="setval" id="rdVal"></div></div>
-      <div class="setrow" data-page="video"><div>Far Land</div><input id="fogRange" type="range" min="0" max="6" step="1"><div class="setval" id="fogVal"></div></div>
-      <div class="setrow" data-page="controls"><div>Mouse Sensitivity</div><input id="sensRange" type="range" min="4" max="30" step="1"><div class="setval" id="sensVal"></div></div>
-      <div class="lbtnrow"><div id="modeBtn" class="btn">Mode: <b>Creative</b></div><div id="calmBtn" class="btn">Monsters: <b>ON</b></div><div id="lookBtn" class="btn">Customize Skin...</div><div class="btn" data-go="sound">Music &amp; Sounds...</div><div class="btn" data-go="video">Video Settings...</div><div class="btn" data-go="controls">Controls...</div><div id="helpBtn" class="btn">How to Play...</div><div id="musBtn" class="btn" data-page="sound">Music: <b>ON</b></div><div id="keyBtn" class="btn" data-page="controls">Key Binds...</div><div id="dirBtn" class="btn" data-page="controls">Direct Links: <b>OFF</b></div><div id="internetBtn" class="btn" data-page="controls">Internet Links: <b>OFF</b></div><div id="linkStatus" class="sub" data-page="controls"></div><div class="sub" data-page="controls">Direct Links can share your IP with peers. For different networks, both enable Internet Links. Cloudflare sees your IP during setup.</div><div id="batBtn" class="btn" data-page="video">Battery Saver: <b>OFF</b></div></div>
-      </div>
-      <div id="setBtn2" class="btn done">Done</div>
-  </div></div>
-  <div id="helpP" class="gui scr"><div class="panel">
-      <h1>How to Play</h1>
-      <div class="ctl">
-        <div><kbd>Mouse</kbd> <kbd>Left</kbd> <kbd>Right</kbd></div><div>look &middot; hold to mine &middot; place, use, trade, ride, eat</div>
-        <div><kbd>Arrows</kbd> <kbd>Q</kbd> <kbd>R</kbd></div><div>the same without a mouse</div>
-        <div><kbd>W A S D</kbd> <kbd>Space</kbd></div><div>move &middot; jump or fly up</div>
-        <div><kbd>Shift</kbd> <kbd>C</kbd> <kbd>F3</kbd></div><div>sneak or fly down &middot; sprint &middot; see yourself</div>
-        <div><kbd>Space</kbd> twice</div><div>fly in Creative</div>
-        <div><kbd>E</kbd> <kbd>G</kbd></div><div>inventory and crafting &middot; throw an item</div>
-        <div><kbd>1</kbd>-<kbd>9</kbd> <kbd>Wheel</kbd></div><div>choose an item &middot; middle click picks the block you look at</div>
-        <div><kbd>In a window</kbd></div><div>right click: half, one &middot; drag: spread &middot; twice: collect</div>
-        <div></div><div>Shift: move over &middot; 1-9: swap &middot; Q: throw</div>
-        <div><kbd>Boat</kbd> <kbd>Cart</kbd></div><div>W S row, push &middot; A D turn &middot; Space gets out</div>
-        <div><kbd>Wings</kbd></div><div>jump, then Space again in the air &middot; rockets push you</div>
-        <div><kbd>M</kbd> <kbd>L</kbd> <kbd>T</kbd> <kbd>N</kbd> <kbd>Tab</kbd></div><div>map &middot; goals &middot; chat &middot; sound &middot; who is here</div>
-        <div><kbd>O</kbd> <kbd>F2</kbd> <kbd>Esc</kbd></div><div>options &middot; screenshot &middot; menu</div>
-      </div>
-      <div class="btn done" id="helpOk">Done</div>
-  </div></div>
-  <div id="keysP" class="gui scr"><div class="panel">
-      <h1>Key Binds</h1>
-      <div class="sub" id="keySay" role="status"></div>
-      <div id="keyList"></div>
-      <div class="half"><div class="btn lbtn" id="keyAll">Reset Keys</div><div class="btn lbtn" id="keyOk">Done</div></div>
-  </div></div>
-  <div id="lookP"><div class="lookPanel">
-      <div class="lhead"><h1>Customize Skin</h1><div class="sub">Everyone sees your changes · F3 to see yourself</div></div>
-      <div class="lcols">
-        <div class="lpreview">
-          <div class="lscene">
-            <svg width="300" height="500" viewBox="0 0 60 100" shape-rendering="crispEdges" aria-hidden="true">
-              <path fill="#80b3e3" d="M0 0h60v100H0z"/><path fill="#9acaf0" d="M0 24h60v60H0z"/><path fill="#b4ddf5" d="M0 42h60v31H0z"/>
-              <path fill="#e8f5ff" d="M0 16h6v-3h6v3h5v3H0zM44 29h4v-3h9v2h3v5H44z"/>
-              <path fill="#7cabae" d="M0 55h5v-4h6v-4h5v6h5v4h16v-6h7v-4h6v4h5v3h5v20H0z"/>
-              <path fill="#568659" d="M0 57h6v3h6v3h7v4h22v-5h6v-3h6v-3h7v22H0z"/>
-              <path fill="#73a34d" d="M0 68h12v3h12v2h19v-3h11v-3h6v20H0z"/>
-              <path fill="#91bf54" d="M0 78h60v16H0z"/><path fill="#638e40" d="M0 94h60v6H0z"/>
-              <path fill="#7bab46" d="M4 81h6v2H4zM49 85h7v2h-7zM8 90h4v2H8zM40 79h5v2h-5zM3 94h4v3H3zM10 94h8v2h-8zM37 94h4v4h-4zM52 94h6v2h-6z"/>
-              <path fill="#395a31" opacity=".55" d="M14 89h5v-2h22v2h5v2h-5v1H19v-1h-5z"/>
-            </svg>
-            <canvas id="lookCv" aria-label="Character preview"></canvas>
-          </div>
-          <div class="lookTools"><button id="lookZoom" type="button">Zoom in</button><button id="lookTurn" type="button">Turn</button></div>
-          <span><i data-px="swap"></i> Drag to turn</span>
-        </div>
-        <div class="lchoices">
-          <div id="lookTabs" role="group" aria-label="Appearance categories"></div>
-          <div id="lookScroll">
-            <div class="lmodel" id="lookModel" role="group" aria-label="Character"><span>Character</span><button id="lookBoy" type="button">Boy</button><button id="lookGirl" type="button">Girl</button></div>
-            <div id="lookRows"></div>
-          </div>
-          <div class="lactions"><button id="lookRnd" type="button"><i data-px="dice"></i> Random</button><button id="lookUndo" type="button">Revert</button><button id="lookOk" type="button">Done</button></div>
-        </div>
-      </div>
-  </div></div>
-  <canvas id="map"></canvas>
-  <div id="goalP" class="gui scr"><div class="gbox" id="gbox"></div></div>
-  <div id="signed" class="gui scr"><h1>Edit Sign Message</h1><div class="board"><input maxlength="15"><input maxlength="15"><input maxlength="15"><input maxlength="15"></div><div id="signOk" class="btn done">Done</div></div>
-  <div id="bookP" class="gui scr"><div class="page"><div id="bookN"></div><textarea id="bookIn" maxlength="210" spellcheck="false"></textarea><div id="bookL"><i data-px="back"></i></div><div id="bookR"><i data-px="play"></i></div></div><div id="bookOk" class="btn done">Done</div></div>
-  <div id="cmdbar"><div id="cmdhint"></div><form class="crow" id="cmdform" action="#"><input id="cmdinput" type="text" autocomplete="off" autocapitalize="off" enterkeyhint="send" spellcheck="false"><button type="button" id="cmdup" aria-label="Previous command or message" title="Previous command or message">&#8593;</button><div id="cmdgo">SEND</div><div id="cmdx"><i data-px="x"></i></div></form><div id="quick"></div></div>
-  <div id="err"></div>
-  <div id="overlay" class="gui scr">
-    <canvas id="logo" class="tl"></canvas>
-    <div class="box">
-      <h1 class="pz">Game Menu</h1>
-      <div id="nameRow" class="tl"><label for="nameIn">Your Name</label><input id="nameIn" type="text" maxlength="16" placeholder="type it here" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"></div>
-      <div class="btn play" id="playTxt">loading...</div>
-      <div class="two2 pz"><div class="btn" id="goalBtn">Goals</div><div class="btn" id="mapBtn">World Map</div><div class="btn" id="lookBtn2">Customize Skin...</div><div class="btn" id="pauseKeys">Key Binds...</div></div>
-      <div class="btn" id="setBtn">Options...</div>
-      <div class="btn pz" id="quitBtn">Save and Quit to Title</div>
-    </div>
-    <div id="who"></div>
-  </div>
-</div>
-
-
 <style>#acct,.acOwner{--ink:#ecf7f5;--mint:#9aeb97;--edge:#3b5865;--soft:#b4cad4;color:var(--ink);background:#081721 radial-gradient(ellipse at 35% 25%,#204551,transparent 70%);font:16px/1.4 system-ui,sans-serif}
 #acct{position:fixed;inset:0 var(--kr,0px) var(--kb,0px) 0;display:grid;grid-template-columns:minmax(0,1fr);place-items:safe center;z-index:1000;overflow:auto;touch-action:pan-y;scroll-padding:10px;padding:max(12px,var(--st)) max(14px,var(--sr)) max(18px,var(--sb)) max(14px,var(--sl));background:radial-gradient(ellipse at 40% 40%,#1e4156,transparent 70%),#0a1928;container-type:size}
 #acct *, .acOwner *{box-sizing:border-box;touch-action:manipulation}
@@ -939,25 +372,7 @@ function dragonScenery(asset){
 #acMeter:indeterminate::-moz-progress-bar{background:transparent}
 @keyframes acWaiting{from{background-position:left}to{background-position:right}}
 @media(max-height:430px){.acVoyage{bottom:max(5%,var(--sb,0px))}}
-@media(prefers-reduced-motion:reduce){#acct #acMeter:indeterminate{animation:none}}
-#islandCompass{position:absolute;top:calc(6px + var(--st));left:50%;transform:translateX(-50%);pointer-events:none;z-index:2}
-.touchy #islandCompass{top:calc(49px + var(--st))}
-#islandCompass[hidden],#islandMapBar[hidden],#islandMapBar button[hidden]{display:none}
-#map{pointer-events:auto;touch-action:none;cursor:crosshair}
-#map:active{cursor:grabbing}
-#islandMapBar{position:absolute;z-index:22;bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);display:flex;align-items:center;max-width:calc(100% - var(--sl) - var(--sr) - 14px);background:#0e1c2af5;border:2px solid #070d14;box-shadow:inset 0 0 0 1px #506678,0 2px 0 #0007;font:12px/1.25 Blocky,monospace;color:#d5e7ee;text-shadow:1px 1px #000;white-space:nowrap;pointer-events:auto;padding:4px;gap:4px}
-#islandMapBar [data-info]{padding:0 10px;text-align:center}
-#islandMapBar button{background:#31485b;box-shadow:inset 0 2px #ffffff38,inset 0 -3px #0004;display:flex;align-items:center;justify-content:center;border:1px solid #080f16;min-width:38px;min-height:36px;padding:0 10px 2px;font:inherit;color:#effaff;cursor:pointer;touch-action:manipulation}
-#islandMapBar [data-share]{background:#ffce55;color:#291d10}
-#islandMapBar [data-sharing=true]{background:#793830;color:#ffefe0}
-#islandMapBar button:hover,#islandMapBar button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-#islandMapBar button:active{box-shadow:inset 0 3px #0004}
-.touchy #islandMapBar button{min-height:40px;min-width:42px}
-@media(max-width:550px){#islandMapBar{font-size:11px}#islandMapBar [data-info]{padding:0 4px;white-space:normal}#islandMapBar button{padding-inline:6px;flex-shrink:0}}
-@media(max-width:1150px){body:not(.touchy) #ui:has(#islandCompass:not([hidden])) #hud{transform-origin:0 0;transform:scale(min(1,1.45 / var(--g)))}}
-#islandMapBar svg{pointer-events:none}
-
-</style>
+@media(prefers-reduced-motion:reduce){#acct #acMeter:indeterminate{animation:none}}</style>
 <script>window.prepareIslandAccount=room=>{
 const endpoint='https://api.playislands.net';
 // Included only in stamped Island builds. PINs are never stored on the device.
@@ -1024,280 +439,6 @@ async function api(op,data={},keepalive=false,retry=1,targetRoom=room){
     throw Error('Could not reach the Island. Check your connection and try again.');
   }finally{clearTimeout(timeout);}
 }
-function session(account){
-  let {lease,ticket,treasures}=account;
-  // A heartbeat sent before a pickup can arrive after the pickup reply.
-  function receiveTreasures(next){
-    if(next&&(!treasures||next.revision>treasures.revision)){
-      treasures=next;current.goldChanged?.();
-    }
-  }
-  const {name,id,values,fields}=account;
-  const backup='blockcraft.pending.'+room+'.'+id;
-  let seq=0,rev=0,ack=0,ended=false,flushing=false,timer,ws,retry,backoff=2000,last=Date.now(),uploaded=0,sending=false;
-  const banner=document.createElement('div');
-  banner.id='acctStatus';banner.hidden=true;document.body.append(banner);
-  const notify=s=>{banner.textContent=s;banner.hidden=!s;};
-  const store={
-    getItem(k){return k==='blockcraft.name'?name:fields.includes(k)?values[k]??null:localStorage.getItem(k);},
-    setItem(k,v){
-      if(k==='blockcraft.name')return;
-      if(!fields.includes(k))return localStorage.setItem(k,v);
-      if(values[k]!==String(v)){values[k]=String(v);rev++;if(k===fields[0]&&dragon)queueMicrotask(stash);}
-    },
-    removeItem(k){if(fields.includes(k)){if(k in values){delete values[k];rev++;}}else localStorage.removeItem(k);}
-  };
-  const close=()=>{
-    ended=true;clearTimeout(joinTimer);clearInterval(timer);clearTimeout(retry);ws?.close();
-    try{sessionStorage.removeItem('blockcraft.dragon.op.'+id);}catch{}
-  };
-  const finish=msg=>{
-    if(ended)return;
-    close();
-    if(msg)try{sessionStorage.setItem('bc.dragon.message',msg);}catch{}
-    if(window.BATTLE)location.replace('./?room='+encodeURIComponent(room));else location.reload();
-  };
-  let opRecorded=false,role=account.role||{revision:0,granted:false};
-  function receiveRole(next){
-    if(!next||!Number.isSafeInteger(next.revision)||next.revision<=role.revision)return;
-    role=next;opRecorded=false;
-    current.roleChanged?.(next);
-  }
-  const current={id,name,room,store,relay:account.relay,launchedAt:account.launchedAt,
-    get role(){return role;},orderPublic:account.orderPublic,
-    async resetDragonProgress(){
-      if(ended||resuming||flushing||!account.launchedAt)throw Error('Wait for the game to reconnect.');
-      // A destructive command must never be retried automatically.
-      const result=await api('dragon-role',{lease,action:'reset-progress',scope:'all',since:account.launchedAt},false,0);
-      if(!result.ok)throw Error('Reset not confirmed. Check your connection.');
-      if(local(backup)?.includes(ticket))remember(backup,null);
-      finish('Dragon quests restarted for everyone. Rejoin to play.');
-    },
-    async changeRole(action,name){
-      if(ended||resuming||flushing)throw Error('Wait for the game to reconnect.');
-      const reply=await api('dragon-role',{lease,action,name},false,0);
-      receiveRole(reply.role);
-      return reply.name;
-    },
-    async signOrder(digest){
-      if(ended||!role.granted||resuming||flushing)throw Error('No active OP grant.');
-      const version=role,reply=await api('dragon-order',{lease,digest},false,0);
-      if(ended||version!==role||!reply.signature)throw Error('OP access changed.');
-      return reply.signature;
-    },
-    async recordDragonOp(sign){
-      if(ended||role.granted||opRecorded||room!=='island-dragontest333'||window.BATTLE)return;
-      const active=lease,version=role;
-      const proof=await sign(JSON.stringify(role.revision?['dragon-op-v2',room,id,ticket,role.revision]:['dragon-op-v1',room,id,ticket]));
-      for(const delay of [0,2000,8000,30000]){
-        if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
-        if(ended||opRecorded||active!==lease||role!==version)return;
-        try{
-          const reply=await api('dragon-op',{lease:active,proof},true,0);
-          if(reply.ok&&active===lease&&role===version)opRecorded=true;
-          return;
-        }catch(e){
-          if(e.status&&e.status<500&&e.status!==429)return;
-        }
-      }
-    },
-    ...(account.recovery&&room==='island-dragontest333'?{async archive(request){
-      if(ended||flushing||resuming)throw Error('Wait for the game to reconnect.');
-      const prior=lease,result=await api('recovery',{...request,lease});
-      if(ended||flushing||resuming||lease!==prior)throw Error('Session changed. Try again.');
-      return result;
-    }}:{}),
-    get treasures(){return treasures;},
-    async treasure(action,route,p,version=treasures?.gold?.[route]?.v??0,slot){
-      if(ended||resuming||flushing||room!=='island-dragontest333'||!treasures?.gold)throw Error('Session unavailable');
-      const prior=lease;
-      const nest=action==='nest'||action==='pack';
-      if(nest||action==='take'&&(route==='ember'||route==='dusk')){
-        // Save the pre-transfer inventory and egg together for interruption
-        // recovery, or the shrine visit before the Worker checks the claim.
-        current.capture?.();
-        if(!await sync()||prior!==lease||ended||resuming)throw Error('Save pending');
-      }
-      const at=current.goldPosition?.();
-      let result;
-      try{result=await api('dragon-treasure',{lease,route,action,v:version,at,p,slot},false,0);}
-      catch(e){
-        // A lost reply need not mean a lost placement. Check the ledger
-        // without repeating the write before releasing the reserved nest.
-        if(nest&&prior===lease&&!ended&&!flushing&&await sync()){
-          const item=treasures.gold[route];
-          if(prior===lease&&!ended&&item?.owner&&item.v>version&&
-             item.state===(action==='nest'?'nest':'bag'))return treasures;
-        }
-        throw e;
-      }
-      if(prior!==lease||ended||resuming||!result.treasures)throw Error('Unconfirmed item');
-      receiveTreasures(result.treasures);
-      if(!result.ok)throw Error('Item moved');
-      return treasures;
-    },
-    checkpoint(){if(!flushing&&!ended)void sync();},
-    async logout(){
-      if(ended||flushing||resuming)return;
-      flushing=true;
-      try{current.capture?.();if(await sync('leave',false,false,true))finish();}
-      catch{notify('Sign out failed. Try again.');}
-      finally{flushing=false;}
-    },
-    async travel(url){
-      if(ended||flushing||resuming)return false;
-      if(!url&&(local(sessionKey)!==token||!current.capture))return false;
-      flushing=true;
-      try{
-        current.capture?.();
-        if(!url&&!values[fields[0]])return false;
-        if(await sync('leave')){
-          close();
-          if(url)location.replace(url);else location.reload();
-          return true;
-        }
-      }finally{flushing=false;}
-    }
-  };
-  // During a long sleep 333 can keep the same world, renderer and player.
-  // A new lease is usable only if the server confirms this exact snapshot.
-  const activeRelay=key=>!ended&&!flushing&&lease===key;
-  attachRelay(account,current,activeRelay);
-  let resuming=false,joining=false,joinTimer,joinWait=1500;
-  const dragon=room==='island-dragontest333'&&!window.BATTLE;
-  if(dragon)try{current.opEpoch=JSON.parse(values[fields[0]]).opEpoch;}catch{}
-  function stash(){
-    if(!dragon||ended||rev===ack||!values[fields[0]]||!ticket||local(sessionKey)!==token)return;
-    remember(backup,JSON.stringify({ticket,seq:seq+1,values}));
-  }
-  function resumeExpired(){
-    if(ended||flushing||resuming)return;
-    resuming=true;
-    clearTimeout(retry);
-    if(ws){ws.onclose=ws.onmessage=null;ws.close();}
-    document.addEventListener('visibilitychange',renew);
-    window.addEventListener('online',renew);
-    renew();
-  }
-  async function renew(){
-    if(!resuming||ended||joining||document.hidden||!navigator.onLine)return;
-    if(local(sessionKey)!==token){finish('Your play session ended.');return;}
-    joining=true;clearTimeout(joinTimer);
-    try{
-      current.capture?.();
-      const changed=rev!==ack&&!!values[fields[0]]&&!window.BATTLE;
-      const saved={...values},v=rev;
-      const pending=changed?{ticket,seq:++seq,values:saved}:undefined;
-      if(pending)remember(backup,JSON.stringify(pending));
-      if(!dragon||!current.capture){finish();return;}
-      notify('Reconnecting to Island…');
-      const data=await api('enter',{id,pending},false,0);
-      if(data.conflict||!data.lease||!data.ticket||data.id!==id){finish();return;}
-      if(ended||data.launchedAt!==account.launchedAt||!fields.every(k=>data.values?.[k]===saved[k])){
-        // A newer writer wins. Never send local progress under its new lease.
-        await api('leave',{lease:data.lease,seq:1}).catch(()=>{});
-        if(!ended)finish();
-        return;
-      }
-      receiveTreasures(data.treasures);
-      current.relay=data.relay;ticket=data.ticket;lease=data.lease;attachRelay(data,current,activeRelay);seq=0;ack=v;uploaded=last=Date.now();
-      opRecorded=false;receiveRole(data.role);current.renewOperator?.();
-      if(rev===ack)remember(backup,null);else stash();
-      resuming=false;joinWait=1500;sending=false;
-      document.removeEventListener('visibilitychange',renew);
-      window.removeEventListener('online',renew);
-      connect();notify('');
-      if(rev!==ack)current.checkpoint();
-    }catch(e){
-      if(ended)return;
-      if(e.status&&e.status<500){finish('Your play session ended.');return;}
-      joinTimer=setTimeout(renew,joinWait);joinWait=Math.min(15000,joinWait*2);
-    }finally{joining=false;}
-  }
-  async function sync(op='save',flush=false,closing=false,signOut=false,poll=false){
-    if(ended||resuming)return false;
-    const active=lease,n=++seq,v=rev,dirty=(!poll||Date.now()-uploaded>=14000)&&v!==ack&&!!values[fields[0]]&&!window.BATTLE;
-    if(dirty)remember(backup,JSON.stringify({ticket,seq:n,values}));
-    sending=true;
-    try{
-      const result=await api(op,{lease,seq:n,flush,signOut,goldPosition:current.goldPosition?.(),values:dirty?values:undefined},closing);
-      if(active!==lease||resuming)return false;
-      receiveTreasures(result.treasures);
-      receiveRole(result.role);
-      if(dirty){ack=Math.max(ack,v);uploaded=Date.now();}
-      last=Date.now();
-      if(rev===ack&&local(backup)?.includes(ticket))remember(backup,null);
-      if(result.requestFlush&&!flushing&&!closing&&!flush){await flushNow();return true;}
-      if(result.ending&&!flush&&!closing&&op==='save')finish('Your play session ended.');
-      notify('');return true;
-    }catch(e){
-      if(ended||resuming||active!==lease||n<seq)return false;
-      if(e.status===409&&!flushing&&!closing&&op==='save'&&(Date.now()-last>=90000||dragon&&e.message==='This session has ended.'))resumeExpired();
-      else if(e.status===401||e.status===409)finish('Your play session ended.');
-      else notify(e.status===413?'Save too large. Previous progress kept.':'Save pending. Reconnect before closing the game.');
-      return false;
-    }finally{if(active===lease&&n===seq)sending=false;}
-  }
-  async function flushNow(){
-    flushing=true;notify('Saving progress…');
-    try{current.capture?.();await sync('save',true);}finally{flushing=false;}
-  }
-  function retrySocket(){
-    if(ended||resuming)return;
-    clearTimeout(retry);
-    retry=setTimeout(connect,backoff);backoff=Math.min(30000,backoff*2);
-  }
-  function connect(){
-    if(ended||resuming)return;
-    try{ws=new WebSocket(endpoint.replace(/^http/,'ws')+'/api/stream?ticket='+ticket);}catch{retrySocket();return;}
-    ws.onopen=()=>{backoff=2000;};
-    ws.onmessage=async e=>{
-      const m=JSON.parse(e.data);
-      if(!ended&&e.target===ws){receiveRole(m.role);receiveTreasures(m.treasures);}
-      if(m.end==='Left'&&flushing)return;
-      if(m.end==='Session expired.'&&!flushing){resumeExpired();return;}
-      if(m.end){finish(m.end);return;}
-      if(m.flush&&!flushing)await flushNow();
-    };
-    ws.onclose=retrySocket;
-  }
-  connect();
-  // The game records the latest profile every five seconds. Upload only changes.
-  // Some mobile networks leave a silent WebSocket open. HTTP can also request a final save.
-  timer=setInterval(()=>{if(!flushing&&!sending&&Date.now()-last>=4000)void sync('save',false,false,false,true);},5000);
-  window.addEventListener('pagehide',()=>{
-    if(ended)return;
-    if(!flushing){current.capture?.();if(resuming)stash();else void sync('leave',false,true);}
-    close();
-  });
-  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-  let slept=0,lastWake=0;
-  function reconnect(){
-    if(ended||flushing||resuming||document.hidden||!navigator.onLine||Date.now()-lastWake<1000)return;
-    lastWake=Date.now();
-    // An open socket can silently stop receiving after a network change.
-    clearTimeout(retry);
-    if(ws){ws.onclose=ws.onmessage=null;ws.close();}
-    connect();
-    current.capture?.();current.checkpoint();
-  }
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden)slept=Date.now();
-    else if(slept&&Date.now()-slept>5000)reconnect();
-  });
-  window.addEventListener('online',reconnect);
-  if(dragon){
-    let switchTimer;
-    navigator.connection?.addEventListener?.('change',()=>{
-      clearTimeout(switchTimer);
-      switchTimer=setTimeout(reconnect,1100);
-    });
-    window.addEventListener('offline',()=>{if(!ended&&!flushing){current.capture?.();stash();}});
-    document.addEventListener('freeze',()=>{if(!ended&&!flushing){current.capture?.();stash();}});
-  }
-  return current;
-}
-
 return new Promise(resolve=>{
   const root=document.createElement('main');root.id='acct';
   root.innerHTML=`<div class="acQuick" role="status">
@@ -1323,7 +464,6 @@ return new Promise(resolve=>{
     <button id="acBack" type="button" hidden>Back</button>
     <small id="acPrivacy" hidden>The owner can see visits, approximate region and country, and OP changes for 30 days. First verified self OP stays on your account.</small>
     </form></section>`;
-  $('overlay').inert=true;
   document.body.append(root);
   window.islandBackdrop?.then(image=>{
     if(image&&root.isConnected)root.querySelector('.acQuick').prepend(image);
@@ -1360,7 +500,7 @@ return new Promise(resolve=>{
     sources.reverse();
     const want=1546810;
   const assetKey=islandEarly.assetKey;
-  const scenery=dragonScenery(assetKey);
+  const scenery=new Promise(resolve=>{window.islandStartScenery=()=>resolve(dragonScenery(assetKey));});
   let best=0,receiving=false;
   function report(pos){
     if(pos<=best)return;
@@ -1406,7 +546,6 @@ return new Promise(resolve=>{
     await cache.put(assetKey.href,new Response(bytes));
     for(const entry of await cache.keys())if(entry.url!==assetKey.href)await cache.delete(entry);
   }
-  offerIslandInstall();
   const denied='Could not open Islands. Sign in again.';
   const entryMessage=text=>text.replace(/Dragon (?:World|Test|333)|\bIsland\b/gi,'Islands');
   function conflict(data){
@@ -1520,7 +659,7 @@ return new Promise(resolve=>{
   async function unpack(k,starterKey){
     if(typeof k!=='string'||!/^[a-f0-9]{64}$/.test(k))throw Error(denied);
     const raw=Uint8Array.from(k.match(/../g),p=>parseInt(p,16));
-    const warm=scenery?.(raw,user.id,starterKey).catch(()=>null);
+    const warm=scenery.then(open=>open(raw,user.id,starterKey)).catch(()=>null);
     const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
     const [files]=await Promise.all([download(key),islandPayload.patch()]);
     files.scenery=Promise.race([warm,new Promise(ok=>setTimeout(ok,350))]);
@@ -1594,6 +733,8 @@ return new Promise(resolve=>{
       }
       try{sessionStorage.removeItem('island.333.incomplete');}catch{}
       openWorld();
+      const {prepare}=await islandPayload.patch();
+      const session=prepare({api,room,local,remember,endpoint,sessionKey,getToken:()=>token,attachRelay});
       window.islandAccount=session(data);held=null;
       remember(nameKey,data.name);remember(idKey,data.id);remember(backup,null);
       return files;
@@ -1721,6 +862,7 @@ return new Promise(resolve=>{
     }
     showLogin();
   }
+  performance.mark('island-login-ready');
   init().catch(retryInit);
 });
 
@@ -1735,17 +877,211 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 })();
 </script>
 <script>
+// Blockcraft's own lettering, shared with the menu prototype.
+(()=>{
+// ---- the letters: 5 wide, 8 high, a base 32 digit a row. The browser gets them as a font that is put together here ----
+const ABC="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?'\"()[]{}<>/\\+-=_*&%#@$|~`^×·•…ß°",
+ BITS='ehhvhhh0uhhuhhu0ehggghe0uhhhhhu0vgguggv0vgguggg0fggjhhf0hhhvhhh0s88888s01111hhe0hikokih0ggggggv0hrllhhh0hpljhhh0ehhhhhe0uhhuggg0ehhhlid0uhhukih0fgge11u0v4444440hhhhhhe0hhhhaa40hhhllrh0hha4ahh0hha44440v1248gv000e1fhf0ggmphhu000ehghe011djhhf000ehvgf068u8888000fhhf1uggmphhh0g0ggggg010111hheggikoki0gggggg8000qllhh000uhhhh000ehhhe000mphugg00djhf1100mpggg000fge1u088s8884000hhhjd000hhha4000hhlla000ha4ah000hhhf1u00v248v0ehjlphe04c4444e0eh1248v0eh161he026aiv220vgu11he068guhhe0v1124440ehhehhe0ehhf12c000000gg000000ggg0gg00gg00gg00gggggggg0g0eh124040gg000000kk00000048ggg840g84448g0sgggggs0s44444s0488g8840g88488g0248g8420g84248g0122488g0g88422100044v440000v000000v00v000000000v00k8k000cicdiid0ji448ip0aavavaa0ehnlngf04fge1u40gggggggg009li000g80000004ah0000000ha4ah0000oo00000cuuc00000000l0cikmhhm08k800000';
+function letters(){
+  const G=[[0,null,4]],base={},put=(c,r)=>{let w=0;for(let x=0;x<5;x++)if(r.some(q=>q>>4-x&1))w=x+1;G.push([c,r,w+1]);};
+  [...ABC].forEach((c,i)=>{base[c]=[0,0,...[...BITS.substr(i*8,8)].map(q=>parseInt(q,32))];put(c.charCodeAt(0),base[c]);});G.push([32,null,4],[160,null,4]);
+  const MARK={'\u0300':[8,4],'\u0301':[2,4],'\u0302':[4,10],'\u0303':[9,22],'\u0308':[10,0],'\u030a':[4,10,4],'\u030c':[10,4],'\u0327':[4]}; // the same letters with something above them
+  for(let c=0xc0;c<0x180;c++){
+    const [a,m,z]=String.fromCharCode(c).normalize('NFD');if(z||!m||!MARK[m]||!base[a])continue;
+    let r=[...base[a]],k=MARK[m];if(a==='i'){r=r.map((q,i)=>i<4?0:q>>1);k=k.map(q=>q<<1&28);}
+    if(m==='\u0327')r[9]|=4;else{const top=r.findIndex((q,i)=>q&&(i>3||a<'a'));k.forEach((q,i)=>r[Math.max(0,top-k.length+i)]|=q);}
+    put(c,r);
+  }
+  G.sort((a,b)=>a[0]-b[0]);
+  const U=128,s=(a,...v)=>{for(const x of v)a.push(x>>8&255,x&255);return a;},l=(a,...v)=>{for(const x of v)s(a,x>>>16,x);return a;};
+  const glyf=[],loca=[0],hmtx=[],n=G.length;let most=0;
+  for(const [,r,w] of G){
+    s(hmtx,w*U,0);
+    if(r){
+      const box=[];r.forEach((q,y)=>{for(let x=0;x<5;x++){if(!(q>>4-x&1))continue;const a=x;while(x<4&&q>>3-x&1)x++;const o=box.find(b=>b[0]===a&&b[1]===x+1&&b[3]===y);if(o)o[3]++;else box.push([a,x+1,y,y+1]);}});
+      const Y=y=>(9-y)*U,xy=box.flatMap(([a,b,t,e])=>[[a*U,Y(e)],[a*U,Y(t)],[b*U,Y(t)],[b*U,Y(e)]]),X=xy.map(p=>p[0]),V=xy.map(p=>p[1]);most=Math.max(most,box.length);
+      s(glyf,box.length,Math.min(...X),Math.min(...V),Math.max(...X),Math.max(...V),...box.map((_,i)=>i*4+3),0);
+      for(let i=0;i<xy.length;i++)glyf.push(1);
+      for(const k of [0,1])xy.forEach((p,i)=>s(glyf,p[k]-(i?xy[i-1][k]:0)));
+      while(glyf.length&3)glyf.push(0);
+    }
+    loca.push(glyf.length);
+  }
+  const C=G.slice(1),m=C.length+1,lg=Math.floor(Math.log2(m)),T={
+    'OS/2':l(s([],0,640,400,5,0,512,512,0,0,512,512,0,512,128,384,0,0,0,0,0,0),0,0,0,0,0x20202020).concat(s([],0x40,32,C[C.length-1][0],7*U,-U,0,9*U,U)),
+    cmap:s(l(s([],0,1,3,1),12),4,16+m*8,0,m*2,2<<lg,lg,m*2-(2<<lg),...C.map(g=>g[0]),65535,0,...C.map(g=>g[0]),65535,...C.map((g,i)=>i+1-g[0]),1,...Array(m).fill(0)),
+    glyf,head:s(l(s([],1,0,1,0),0,0x5f0f3cf5),3,8*U,0,0,0,0,0,0,0,0,0,-U,6*U,9*U,0,8,2,1,0),hhea:s([],1,0,7*U,-U,0,6*U,0,0,5*U,1,0,0,0,0,0,0,0,n),hmtx,loca:l([],...loca),
+    maxp:s([],1,0,n,most*4,most,0,0,1,0,0,0,0,0,0,0,0),name:s([],0,0,6),post:l([],0x30000,0,0,0,0,0,0,0)};
+  const tags=Object.keys(T).sort(),head=s([],1,0,tags.length,128,3,tags.length*16-128),body=[];
+  for(const t of tags){for(const c of t)head.push(c.charCodeAt(0));l(head,0,12+tags.length*16+body.length,T[t].length);for(const b of T[t])body.push(b);while(body.length&3)body.push(0);}
+  return new Uint8Array(head.concat(body)).buffer;
+}
+try{const f=new FontFace('Blockcraft',letters(),{weight:'100 900'});document.fonts.add(f);f.load().catch(()=>{});}catch(e){}
+})();
+// Our own pixel pictures for buttons and texts: no emojis, which every phone draws differently. # full, = lighter, + half.
+</script>
+<script>/* Island launch */
+// The install event belongs to the top-level page, even when the game is rotated in a frame.
+if(window===window.top){
+  window.addEventListener('beforeinstallprompt',event=>{
+    event.preventDefault();
+    window.islandPrompt=event;
+    window.dispatchEvent(new Event('island-install-ready'));
+  });
+  window.addEventListener('appinstalled',()=>{
+    window.islandInstalled=true;
+    window.islandPrompt=null;
+    window.dispatchEvent(new Event('island-install-ready'));
+  });
+  if(navigator.serviceWorker){
+    const sw=navigator.serviceWorker;
+    const first=!sw.controller||!sw.controller.scriptURL.endsWith('/island-sw.js');
+    // A first visit can otherwise fetch the entire page twice while the
+    // bundle is still arriving. The rotated game signals its parent too.
+    const playable=new Promise(ok=>window.addEventListener('island-playable',ok,{once:true}));
+    sw.register('./island-sw.js',{scope:'./'}).then(reg=>{
+      if(document.documentElement.className==='shell'||'ontouchstart' in window&&matchMedia('(pointer:coarse)').matches){
+        sw.ready.then(active=>{if(active.scope===reg.scope)active.active?.postMessage('phone');});
+      }
+      if(!first){
+        // Check for new releases on an idle sign-in screen. During a join
+        // the game takes over this check once it has opened.
+        setTimeout(()=>{
+          const game=document.getElementById('sideways')?.contentWindow||window;
+          if(!game.islandAccount&&game.document.querySelector('#acct:not(.quick) #acGo:not(:disabled)'))
+            sw.controller?.postMessage('check-333');
+        },4500);
+        return;
+      }
+      // A player can return before the first join completes. Let the worker
+      // reuse this navigation from the HTTP cache without a second transfer.
+      const parsed=document.readyState==='loading'
+        ?new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true})):Promise.resolve();
+      Promise.all([parsed,sw.ready]).then(([,active])=>{
+        const revision=window.dragon333Version;
+        if(revision&&active.scope===reg.scope)active.active?.postMessage({prime333:revision});
+      }).catch(()=>{});
+      const warm=()=>sw.ready.then(active=>{if(active.scope===reg.scope)active.active?.postMessage('warm');});
+      playable.then(warm);
+    }).catch(()=>{});
+  }
+}
+function dragonScenery(asset){
+  const revision='7b7ee3adcf211e8e038cdb66a31686cc0a2550a9625fcd71e08e8ffe0a2ee3aa',patch='3c0b8a7d99c6a2c8b3b980dbfcc8d0f99ce91b2d3abeb1a84ed71bae714afb75';
+  const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
+  const enc=new TextEncoder(),subtle=crypto.subtle;
+  const storage=async()=>caches.open(name);
+  const lookup=suffix=>storage().then(c=>c.match(url+suffix)).catch(()=>null);
+  const local=lookup(''),tileRead=lookup('-tile'),levelRead=lookup('-levels');
+  const same=hit=>hit?.headers.get('x-island-version')===revision;
+  // The encrypted bundle already contains the terrain. Reuse a previous
+  // starter locally, but never transfer a second copy of the scenery.
+  const starter=local.then(async hit=>{
+    if(same(hit))return;
+    const response=await fetch('./island-start.bin?v='+revision,{credentials:'omit',referrerPolicy:'no-referrer',
+      mode:'same-origin',cache:'only-if-cached',signal:AbortSignal.timeout?.(300)});
+    if(!response.ok||Number(response.headers.get('content-length'))>12000000)return;
+    return response.arrayBuffer();
+  }).catch(()=>null);
+  const scenes=local.then(hit=>same(hit)?hit.arrayBuffer():null).catch(()=>null);
+  const tiles=tileRead.then(hit=>same(hit)?hit.arrayBuffer():null).catch(()=>null);
+  const levels=levelRead.then(hit=>same(hit)?hit.arrayBuffer():null).catch(()=>null);
+  async function open(key,bytes,aad){
+    return subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(bytes,0,12),...(aad?{additionalData:aad}:{})},key,new Uint8Array(bytes,12));
+  }
+  async function store(key,bytes,suffix){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const cipher=await subtle.encrypt({name:'AES-GCM',iv},key,bytes);
+    await (await storage()).put(url+suffix,new Response(new Blob([iv,cipher]),{headers:{'x-island-version':revision}}));
+  }
+  function decode(data){
+    const len=new DataView(data).getUint32(0,true);
+    const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(data,4,len)));
+    let offset=(len+11)&~7;
+    const read=(T,n)=>{const a=new T(data,offset,n);offset+=(a.byteLength+7)&~7;return a;};
+    const atlas=read(Uint8ClampedArray,meta.width*meta.height*4),base=read(Uint8Array,meta.length);
+    if(offset!==data.byteLength)throw Error('Invalid scenery');
+    return {atlas,width:meta.width,height:meta.height,base};
+  }
+  async function matchesRelease(){
+    if(!window.islandClientReady&&document.readyState==='loading'){
+      await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true}));
+    }
+    const script=(await islandPayload.patch()).code;
+    // Publishers that change the world patch without regenerating the launch
+    // metadata must never load stale terrain.
+    const a=script.indexOf('// Dragon Test '+'333 updates'),b=script.indexOf('// Island display '+'labels',a);
+    const hash=await subtle.digest('SHA-256',enc.encode(script.slice(a,b)));
+    return a>=0&&b>a&&Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')===patch;
+  }
+  return async (raw,id,starterKey)=>{
+    // A large update can still be in flight. Open read-only local scenery
+    // concurrently, but never expose or write it until the patch matches.
+    const verified=matchesRelease().catch(()=>false);
+    const salt=enc.encode(revision);
+    const root=await subtle.importKey('raw',raw,'HKDF',false,['deriveKey']);
+    const derive=info=>subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:enc.encode(info+asset.href)},root,
+      {name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    const [key,tileKey,levelKey]=await Promise.all([derive(name),derive('tile:'+id+':'),derive('textures-v1:')]);
+    const tile={save:async blob=>store(tileKey,await blob.arrayBuffer(),'-tile')};
+    const read=async(pending,k,max)=>{
+      const data=await pending;
+      if(data?.byteLength>28&&data.byteLength<max)return open(k,data).catch(()=>null);
+    };
+    const [previous,saved,maps,valid]=await Promise.all([
+      read(tiles,tileKey,4000030),read(scenes,key,48000000),read(levels,levelKey,4000030),verified
+    ]);
+    if(!valid)return;
+    tile.data=previous;
+    tile.levels=maps;
+    tile.keepLevels=async blob=>store(levelKey,await blob.arrayBuffer(),'-levels');
+    if(saved)try{return {tile,...decode(saved)};}catch{}
+    if(!saved&&/^[a-f0-9]{64}$/.test(starterKey)){
+      try{
+        const bytes=await Promise.race([starter,new Promise(ok=>setTimeout(ok,145))]);
+        if(bytes?.byteLength>28&&bytes.byteLength<12000000){
+          const startKey=await subtle.importKey('raw',Uint8Array.from(starterKey.match(/../g),p=>parseInt(p,16)),'AES-GCM',false,['decrypt']);
+          const packed=await open(startKey,bytes,salt);
+          const stream=new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'));
+          const plain=await new Response(stream).arrayBuffer(),length=new DataView(plain).getUint32(0,true);
+          if(length>48000000||plain.byteLength-length>4000004)throw Error('Invalid starter');
+          const data=plain.slice(4,4+length),art=decode(data);
+          const mesh=plain.slice(4+length);
+          if(!tile.data&&mesh.byteLength)tile.data=mesh;
+          setTimeout(()=>{
+            store(key,data,'').catch(()=>{});
+            if(!previous&&mesh.byteLength)store(tileKey,mesh,'-tile').catch(()=>{});
+          },250);
+          performance.mark('island-starter-ready');
+          return {tile,...art};
+        }
+      }catch{} // no compatible starter on this release, generate locally
+    }
+    return {tile,save:async (isle,atlas)=>{
+      const base=isle.packScenery(),{width,height}=atlas;
+      const pixels=atlas.getContext('2d').getImageData(0,0,width,height).data;
+      const meta=enc.encode(JSON.stringify({width,height,length:base.byteLength}));
+      const head=new Uint8Array((meta.length+11)&~7);
+      new DataView(head.buffer).setUint32(0,meta.length,true);head.set(meta,4);
+      const input=await new Blob([head,pixels,base]).arrayBuffer();
+      await store(key,input,'');
+    }};
+  };
+}
+window.islandStartScenery?.();delete window.islandStartScenery;
+/* end Island launch */</script>
+<script>
 (async()=>{
-  const islandScript=document.currentScript; // fbaf5a35c552a777
-  window.dragon333Version="0.1.92";
-  window.islandClientReady=true; // shell 7f6cf218ec174797
+  const islandScript=document.currentScript; // b2b199f03b7c94e1
+  window.dragon333Version="0.1.93";
+  window.islandClientReady=true; // shell 5156bdc581a01ef2
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 0b28aa252c6321b091931d453e782fbaa66021ead07c8d2f383fa76e621a8f73
+  // ef01c22a3771e13fa98ea102fdfa824413ead98ae3c37438be6517349ca8eb61
 })();
 </script>
 </body>
