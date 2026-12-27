@@ -829,7 +829,7 @@ function dragonOperator(account,pub){
 // This cache contains static land and artwork only. A current account grant is
 // still required. The public starter file has its own key, separate from saves.
 function dragonScenery(asset){
-  const revision='17d4221027d3a7e0104782d8ea938dc09d5fa807d354bd6790ce4ffa44c07f21',patch='cda5bfdfbdf2ad563962de22b2c7eaaff75989700c4acb605e62f15a047b7af5';
+  const revision='140dbaea624fc810ec9a9bd4a66a3015cc07354e604dcd845b3b2d460fed2d80',patch='38cbde8df205ec13e6200d723e9eb68376096a1ab491a00e76a1dac9df7641b1';
   const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
   const enc=new TextEncoder(),subtle=crypto.subtle;
   const storage=async()=>caches.open(name);
@@ -1018,7 +1018,7 @@ function dragonScenery(asset){
         <div><kbd>Arrows</kbd> <kbd>Q</kbd> <kbd>R</kbd></div><div>the same without a mouse</div>
         <div><kbd>W A S D</kbd> <kbd>Space</kbd></div><div>move &middot; jump or fly up</div>
         <div><kbd>Shift</kbd> <kbd>C</kbd> <kbd>F3</kbd></div><div>sneak or fly down &middot; sprint &middot; see yourself</div>
-        <div><kbd>F</kbd> or <kbd>Space</kbd> twice</div><div>fly, in creative mode</div>
+        <div><kbd>Space</kbd> twice</div><div>fly in Creative</div>
         <div><kbd>E</kbd> <kbd>G</kbd></div><div>inventory and crafting &middot; throw an item</div>
         <div><kbd>1</kbd>-<kbd>9</kbd> <kbd>Wheel</kbd></div><div>choose an item &middot; middle click picks the block you look at</div>
         <div><kbd>In a window</kbd></div><div>right click: half, one &middot; drag: spread &middot; twice: collect</div>
@@ -1965,7 +1965,7 @@ return new Promise(resolve=>{
 };</script>
 <script>
 let islandEntry;
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":603465,"hash":"1334c3679cb38e60737d241b1c4fcbf39d97a0a2084cef6d079429ea4468a0d9","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","8d2b0c9ae1bec6e738048844aaca715d6edeecb6e54d5ce603c2b1d779466dd8","b5788562416a49a33d57900c9496d3633389e9331ecb04c1fdaa7379a3ff3a36"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":638930,"hash":"38ed5242b8a1c06cb73ab803a2c38a926b6159eb101b0e2060da005febe5f550","parts":["893679a433d725332e83e668a28eaf38d732705f5ad907f13b33ed8eb98a3e6f","6b8c002a2f63821e340aa54c3e610ba72389ed946b834b81eba02890de32021b","c0f77bf34c38ad743d21ed989b19c67f18795d56df2b328e61f549af059a6df7"]}};
 const islandPayload=(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -2128,16 +2128,16 @@ const COMMIT="",HASH={},BUILT=0,SIZE={};
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 7b2458d741b1cbcf
-  window.dragon333Version="0.1.60";
-  window.islandClientReady=true; // shell aee858efe8e1cc7b
+  const islandScript=document.currentScript; // 67776a18e66313ce
+  window.dragon333Version="0.1.63";
+  window.islandClientReady=true; // shell 7e5f00c598fc9125
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 1334c3679cb38e60737d241b1c4fcbf39d97a0a2084cef6d079429ea4468a0d9
+  // 38ed5242b8a1c06cb73ab803a2c38a926b6159eb101b0e2060da005febe5f550
 })();
 </script>
 </body>
