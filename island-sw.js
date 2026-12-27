@@ -1,5 +1,5 @@
 // Scoped to Dragon 333. Never intercept account requests or store player data.
-const home=self.registration.scope,html=home+'index.html',cacheName='island-333-shell-v2';
+const home=self.registration.scope,html=home+'index.html',cacheName='island-333-shell-v3';
 const art=new Set(['island-dusk.png','island-moonrise.webp','icon-192.png','icon-512.png','apple-touch-icon.png','manifest.webmanifest'].map(f=>home+f));
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
