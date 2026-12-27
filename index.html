@@ -47,7 +47,7 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":712036,"hash":"03dbcd0278bbf6b4a3d3e013091825afe3b16439567eb267a28c778e34a28390","parts":["77be972eee1da3ac33e126ec178dc17155b5f004fc48986bd20c6b5fad97ef84","63a8834d2620c299b3182993bc6a79d1bdd75509c9727b5477f07402186b7957","af0c503d8cfa255a17798074fe350bbccafd266d69c7108afe9c1d35f993e66e"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":718202,"hash":"0721793b27bce8cd06fbbff38b00b9b96195d60178550dca7b7b3b0b00a55151","parts":["2f90d6b443232ef1cd859bcc8c996ee7df9a5aa3415a94d93ec1074a662617db","75b932f43bd4603dd923a4f2c35062beda6a0b0ff8163e5c77a4a4f0058161a1","60c2826ca4c3bc84ee90a3f8a1bcbad8bf860fe53b0014ac9031a7602af6b345"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
   const roots=['./parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
     'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
@@ -233,7 +233,7 @@ const islandEarly=islandPayload&&(function beginIslandDownloads(payload,spec){
     }catch{}finally{clearTimeout(timer);}
   })();
   return state;
-})("0.1.100");</script>
+})("0.1.102");</script>
 <style id="islandGameStyle">
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -493,429 +493,453 @@ return new Promise(resolve=>{
   });
 
   const form=root.querySelector('form'),go=$('acGo'),back=$('acBack'),input=$('acName'),pin=$('acPin'),err=$('acError');
-  const progress=$('acLoad'),fields=$('acFields');
-  const stage=$('acStage'),meter=$('acMeter');
-  function phase(text,percent){
-    if(stage.textContent!==text)stage.textContent=text;
-    if(percent==null)meter.removeAttribute('value');else meter.value=percent;
-  }
-  function showFields(on){
-    fields.hidden=$('acPrivacy').hidden=!on;
-    input.required=pin.required=on;
-    progress.hidden=on;form.classList.toggle('loading',!on);
-  }
-  let user,take,working=false,creating=false;
-  const toggle=$('acSwitch'),confirmPin=$('acConfirm');
-  const allow=who=>typeof who?.name==='string'&&!!who.name.trim();
-  toggle.onclick=()=>{
-    if(working||user)return;
-    creating=!creating;err.hidden=true;pin.value=confirmPin.value='';
-    showLogin();
-  };
-  confirmPin.oninput=()=>{confirmPin.value=confirmPin.value.replace(/\D/g,'');};
-    const sources=['./island.bin','https://raw.githubusercontent.com/6S1P/6S1P.github.io/fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin',
-      'https://cdn.jsdelivr.net/gh/6S1P/6S1P.github.io@fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin'];
-    sources.reverse();
-    const want=1546810;
-  const assetKey=islandEarly.assetKey;
-  const scenery=new Promise(resolve=>{window.islandStartScenery=()=>resolve(dragonScenery(assetKey));});
-  let best=0,receiving=false;
-  function report(pos){
-    if(pos<=best)return;
-    best=pos;
-    const percent=Math.floor(100*best/want);
-    if(progress.value!==percent){
-      progress.value=percent;
-      if(receiving)phase('Downloading game · '+percent+'%',percent);
-    }
-  }
-  async function read(url,signal,reset,retry){
-    const res=await fetch(url,{signal,priority:'high',cache:retry?'reload':'default',credentials:'omit',referrerPolicy:'no-referrer'});
-    if(!res.ok)throw Error('Missing file');
-    const b=new Uint8Array(want),reader=res.body.getReader();
-    let pos=0;
-    for(;;){
-      const {done,value}=await reader.read();if(done)break;
-      reset();b.set(value,pos);pos+=value.byteLength;report(pos);
-    }
-    if(pos!==want)throw Error('Incomplete download');
-    return b;
-  }
-  async function fetchBundle(signal){
-    for(let attempt=0;;attempt++){
-      if(signal?.aborted)throw Error('Stopped');
-      const request=new AbortController(),abort=()=>request.abort();
-      signal?.addEventListener('abort',abort,{once:true});
-      let timeout;
-      const reset=()=>{clearTimeout(timeout);timeout=setTimeout(abort,attempt?9000:5000);};
-      try{
-        reset();
-        return await read(sources[attempt],request.signal,reset,attempt>0);
-      }catch(e){
-        if(signal?.aborted||attempt+1>=sources.length)throw e;
-      }finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
-      await new Promise(ok=>setTimeout(ok,attempt?850:180));
-    }
-  }
-  let primary=islandEarly.primary,preload=islandEarly.take(report);
-  const preloadGame=()=>islandEarly.preload(primary.signal,report);
-  async function keepEncrypted(bytes){
-    const cache=islandEarly.cache;if(!cache)return;
-    await cache.put(assetKey.href,new Response(bytes));
-    for(const entry of await cache.keys())if(entry.url!==assetKey.href)await cache.delete(entry);
-  }
-  const denied='Could not open Islands. Sign in again.';
-  const entryMessage=text=>text.replace(/Dragon (?:World|Test|333)|\bIsland\b/gi,'Islands');
-  function conflict(data){
-    if(!data.conflict)return false;
-    root.classList.remove('quick');take=data.conflict;
-    $('acInfo').textContent='You are playing in another tab or device. Continuing here will end that session.';
-    showFields(false);toggle.hidden=true;progress.hidden=true;
-    go.textContent='Continue here';back.hidden=false;back.textContent='Cancel';return true;
-  }
-  back.onclick=async()=>{if(working)return;waiting=false;clearTimeout(retryTimer);try{await api('logout',{id:user.id});}finally{location.replace(location.pathname);}};
-  async function enter(target,fields,resuming,op='enter'){
-    if(op==='launch')performance.mark('island-session-request');
-    const request=()=>api(op,{...fields,id:user.id,take},false,0,target);
-    let data=await request();
-    if(resuming&&data.conflict&&performance.getEntriesByType('navigation')[0]?.type==='reload'){
-      for(const ms of [250,750]){
-        await new Promise(done=>setTimeout(done,ms));
-        data=await request();
-        if(!data.conflict)break;
-      }
-    }
-    return data;
-  }
-  async function unlock(resuming){
-    const keyRoom=room+'-key';
-    let data;
-    try{data=await enter(keyRoom,{},resuming);}
-    catch(e){
-      if(!resuming||e.status!==400)throw e;
-      const account=(await api('me')).user;
-      if(!allow(account))throw Error(denied);
-      user=account;data=await enter(keyRoom,{},resuming);
-    }
-    if(conflict(data))return;
-    take=undefined;
-    const {lease}=data;
-    try{
-      if(!allow(data)||data.id!==user.id||!lease)throw Error(denied);
-      const k=JSON.parse(data.values['blockcraft.blockcraft-7f3a91c4/isle1-'+keyRoom]||'{}').dragonPreviewKey;
-      if(!/^[a-f0-9]{64}$/.test(k))throw Error(denied);
-      const opening=unpack(k);opening.catch(()=>{});
-      return opening;
-    }finally{await api('leave',{lease,seq:1},false,0,keyRoom);}
-  }
-  async function download(key){
-    const controller=new AbortController();
-    if(!preload){primary=new AbortController();preload=preloadGame().catch(()=>null);}
-    const cancelPreload=()=>primary.abort();
-    controller.signal.addEventListener('abort',cancelPreload,{once:true});
-    async function open(){
-      const early=preload?await preload:null;
-      preload=null;
-      if(controller.signal.aborted)throw Error('Stopped');
-      let bytes=early?.bytes||await fetchBundle(controller.signal);
-      const decrypt=()=>crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
-      let clear;
-      try{clear=await decrypt();}
-      catch(e){
-        if(!early?.stored)throw e;
-        await islandEarly.cache.delete(assetKey.href).catch(()=>{});
-        best=0;progress.value=0;phase('Restoring game files…',0);
-        bytes=await fetchBundle(controller.signal);clear=await decrypt();
-      }
-      if(!early?.stored||bytes!==early.bytes)keepEncrypted(bytes).catch(()=>{});
-      return clear;
-    }
-    receiving=true;
-    phase(best===want?'Opening game files…':'Downloading game · '+progress.value+'%',progress.value);
-    $('acInfo').textContent='Loading Islands…';
-    go.textContent='Opening game files…';
-    const timeout=setTimeout(()=>controller.abort(),55000);
-    let clear;
-    try{clear=await open();}
-    catch{throw Error('Could not load Islands. Check your connection and retry.');}
-    finally{clearTimeout(timeout);controller.abort();receiving=false;}
-    progress.value=100;
-    phase('Preparing Islands…');
-    const files=await new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
-    if(!files['game.js']||!files['dragon-hunts.js'])throw Error('Missing game files.');
-    const terrain=files['island.txt'];
-    let inflated;
-    Object.defineProperty(files,'terrain',{value:{terrain,get ready(){
-      if(inflated)return inflated;
-      const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(terrain.trim()):Uint8Array.from(atob(terrain.trim()),c=>c.charCodeAt(0));
-      return inflated=new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
-    }}});
-    return files;
-  }
-  const worldKey='blockcraft.dragon333.lastWorld';
-  function openWorld(){
-    const url=new URL(location.href);
-    url.searchParams.delete('room');
-    if(url.searchParams.get('update333')==='1'){
-      url.pathname=new URL('./',url).pathname;
-      url.searchParams.delete('update333');
-    }
-    if(url.href!==location.href)history.replaceState(history.state,'',url);
-    remember(worldKey,room);
-  }
-  function prepareGraphics(){
-    if(window.islandCanvas&&!window.islandCanvas.getContext('webgl2')?.isContextLost())return;
-    window.islandCanvas=null;
-    try{
-      const canvas=document.createElement('canvas');
-      const mobile=matchMedia('(pointer:coarse)').matches;
-      const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:mobile?'default':'high-performance'});
-      if(gl&&!gl.isContextLost())window.islandCanvas=canvas;
-    }catch{}
-  }
-  async function unpack(k,starterKey){
-    if(typeof k!=='string'||!/^[a-f0-9]{64}$/.test(k))throw Error(denied);
-    const raw=Uint8Array.from(k.match(/../g),p=>parseInt(p,16));
-    const warm=scenery.then(open=>open(raw,user.id,starterKey)).catch(()=>null);
-    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-    const [files]=await Promise.all([download(key),islandPayload.patch()]);
-    files.scenery=Promise.race([warm,new Promise(ok=>setTimeout(ok,350))]);
-    files.scenery.then(scene=>{
-      if(!scene?.base&&files.terrain.terrain===files['island.txt'])return files.terrain.ready;
-    }).catch(()=>{});
-    return files;
-  }
-  function updateURL(){
-    const url=new URL(location.href);
-    url.pathname=new URL('./index.html',url).pathname;
-    url.searchParams.set('update333','1');
-    return url.href;
-  }
-  function openLatest(){
-    phase('Opening the latest version…');
-    location.replace(updateURL());
-  }
-  async function restore(resuming,entry){
-    const backup='blockcraft.pending.'+room+'.'+user.id;
-    let pending;try{pending=JSON.parse(local(backup));}catch{}
-    async function join(op){
-      try{return await enter(room,{pending},resuming,op);}
-      catch(e){
-        if(!pending||![400,413].includes(e.status))throw e;
-        return enter(room,{},resuming,op);
-      }
-    }
-    let data,files;
-    try{data=entry||await join('launch');}
-    catch(e){
-      if(e.status===400&&resuming){
-        const current=(await api('me')).user;
-        if(!allow(current)||current.id===user.id)throw e;
-        user=current;return restore(false);
-      }
-      if(e.status!==404)throw e;
-      files=await unlock(resuming);
-      if(!files)return;
-      data=await join('enter');
-    }
-    if(conflict(data))return;
-    take=undefined;
-    let held=data.lease;
-    function release(){
-      if(!held)return;
-      const lease=held;held=null;
-      return api('leave',{lease,seq:1},true,0).catch(()=>{});
-    }
-    window.addEventListener('pagehide',release,{once:true});
-    let deadline;
-    try{
-      if(!allow(data)||data.id!==user.id||!held)throw Error(denied);
-      performance.mark('island-session-verified');
-      if(window.islandReleaseCheck?.newer){
-        await release();openLatest();return;
-      }
-      const {launchKey:key,starterKey}=data;delete data.launchKey;delete data.starterKey;
-      const loading=async()=>{
-        files??=await unpack(key,starterKey);
-        if(!window.islandClientReady&&document.readyState==='loading'){
-          phase('Loading world updates…');
-          await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true}));
-        }
-      };
-      await Promise.race([loading(),new Promise((_,fail)=>{
-        deadline=setTimeout(()=>fail(Error('Could not load Islands in time.')),60000);
-      })]);
-      if(!held)throw Error('Could not load Islands. Try again.');
-      if(!window.islandClientReady){
-        let retry=false;
-        try{
-          retry=!sessionStorage.getItem('island.333.incomplete');
-          sessionStorage.setItem('island.333.incomplete','1');
-        }catch{retry=false;}
-        if(retry){
-          await release();location.reload();return;
-        }
-        throw Error('Game download interrupted. Reload the page.');
-      }
-      if(window.islandReleaseCheck){
-        await Promise.race([window.islandReleaseCheck.ready,new Promise(done=>setTimeout(done,800))]);
-        if(!held)throw Error('Could not load Islands. Try again.');
-        if(window.islandReleaseCheck.newer){
-          phase('Opening the latest version…');
-          await release();
-          openLatest();return;
-        }
-      }
-      try{sessionStorage.removeItem('island.333.incomplete');}catch{}
-      openWorld();
-      const {prepare}=await islandPayload.patch();
-      const session=prepare({api,room,local,remember,endpoint,sessionKey,getToken:()=>token,attachRelay});
-      window.islandAccount=session(data);held=null;
-      remember(nameKey,data.name);remember(idKey,data.id);remember(backup,null);
-      return files;
-    }finally{
-      clearTimeout(deadline);window.removeEventListener('pagehide',release);
-      await release();
-    }
-  }
-  function updateRequired(e){
-    if(e.status!==409||entryMessage(e.message||'')!=='Islands has updated. Reload the page.')return false;
-    const attempted=new URL(location.href).searchParams.get('update333')==='1';
-    const refresh=()=>location.replace(updateURL());
-    root.classList.remove('quick');
-    showFields(false);progress.hidden=toggle.hidden=back.hidden=true;
-    go.hidden=go.disabled=false;
-    $('acTitle').textContent='Game update required';
-    $('acInfo').textContent=attempted?'The latest version is still arriving. Try again in a moment.':'Opening the latest version of Islands…';
-    go.textContent='Check for update';
-    form.onsubmit=event=>{event.preventDefault();refresh();};
-    if(!attempted)refresh();
-    return true;
-  }
-  let retryTimer,delay=1500,waiting=false;
-  function retryJoin(){
-    if(!waiting||working||document.hidden||!navigator.onLine||!token||take)return;
-    waiting=false;clearTimeout(retryTimer);
-    if(user)play(true);else init().catch(retryInit);
-  }
-  window.addEventListener('online',retryJoin);
-  document.addEventListener('visibilitychange',retryJoin);
-  async function play(resuming=false){
-    if(working)return;
-    clearTimeout(retryTimer);waiting=false;working=true;go.disabled=back.disabled=toggle.disabled=true;err.hidden=true;
-    try{
-      let entry;
-      if(!user){
-        const name=input.value.trim();
-        if(!name){input.focus();throw Error('Enter your player name.');}
-        if(!allow({name})){input.focus();throw Error(denied);}
-        if(!pin.value){pin.focus();return;}
-        if(!/^\d{4}$/.test(pin.value))throw Error('Enter four digits.');
-        if(creating&&pin.value!==confirmPin.value){confirmPin.focus();throw Error('The PINs must match.');}
-        let open333=false;
-        try{open333=!Object.keys(localStorage).some(k=>k.startsWith('blockcraft.pending.'+room+'.'));}catch{}
-        performance.mark('island-pin-submitted');
-        const request=api(creating?'register':'login',{name,pin:pin.value,confirm:creating?confirmPin.value:undefined,open333},false,0);
-        prepareGraphics();
-        pin.value=confirmPin.value='';pin.readOnly=input.readOnly=true;go.textContent=creating?'Creating account…':'Signing in…';
-        const result=await request;
-        if(!allow(result.user)||!result.token)throw Error(denied);
-        user=result.user;entry=result.entry;
-      }
-      showFields(false);toggle.hidden=true;
-      $('acInfo').textContent='Checking access for '+user.name+'…';
-      go.textContent='Opening Islands…';
-      phase(entry?'Opening your save…':'Signing in…');
-      root.classList.add('quick');
-      const opening=restore(resuming,entry);
-      prepareGraphics();
-      const files=await opening;
-      if(!files)return;
-      const data=window.islandAccount;
-      performance.mark('island-files-ready');
-      phase('Building nearby terrain…');
-      window.removeEventListener('online',retryJoin);document.removeEventListener('visibilitychange',retryJoin);
-      $('nameIn').value=data.name;$('nameIn').readOnly=true;
-      $('acInfo').textContent='Loading the world for '+data.name+'…';
-      go.hidden=back.hidden=true;
-      const done=()=>{
-        if($('overlay').style.display==='none')performance.mark('island-playable');
-        observer.disconnect();clearTimeout(timer);root.remove();$('overlay').inert=false;
-        const host=window.frameElement?.id==='sideways'?parent:window;
-        host.dispatchEvent(new Event('island-playable'));
-      };
-      const observer=new MutationObserver(()=>{if($('overlay').style.display==='none')done();});
-      observer.observe($('overlay'),{attributes:true,attributeFilter:['style']});
-      const timer=setTimeout(done,30000);
-      resolve(files);
-    }catch(e){
-      root.classList.remove('quick');
-      if(updateRequired(e))return;
-      if(e.status===401||!token){user=null;take=undefined;showLogin();}
-      pin.value='';err.hidden=false;err.textContent=entryMessage(e.message||'Could not sign in.');
-      if(user&&token&&!take&&(!navigator.onLine||e.status>=500||e.message.startsWith('Could not reach')||e.message.startsWith('Could not load Islands'))){
-        waiting=true;retryTimer=setTimeout(retryJoin,delay);delay=Math.min(delay*2,30000);
-        $('acInfo').textContent='Reconnecting automatically…';
-      }
-      if(user){go.textContent='Retry';back.hidden=false;back.textContent='Cancel';}
-      else {input.readOnly=false;confirmPin.value='';if(input.value.trim())pin.focus();}
-    }finally{working=false;pin.readOnly=false;go.disabled=back.disabled=toggle.disabled=false;}
-  }
-  pin.oninput=()=>{
+const progress=$('acLoad'),fields=$('acFields');
+const stage=$('acStage'),meter=$('acMeter');
+function phase(text,percent){
+if(stage.textContent!==text)stage.textContent=text;
+if(percent==null)meter.removeAttribute('value');else meter.value=percent;
+}
+function showFields(on){
+fields.hidden=$('acPrivacy').hidden=!on;
+input.required=pin.required=on;
+progress.hidden=on;form.classList.toggle('loading',!on);
+}
+let user,take,working=false,creating=false;
+const toggle=$('acSwitch'),confirmPin=$('acConfirm');
+const allow=who=>typeof who?.name==='string'&&!!who.name.trim();
+toggle.onclick=()=>{
+if(working||user)return;
+creating=!creating;err.hidden=true;pin.value=confirmPin.value='';
+showLogin();
+};
+confirmPin.oninput=()=>{confirmPin.value=confirmPin.value.replace(/\D/g,'');};
+const sources=['./island.bin','https://raw.githubusercontent.com/6S1P/6S1P.github.io/fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin',
+'https://cdn.jsdelivr.net/gh/6S1P/6S1P.github.io@fa15a20030b9d8afffa612a4484c666456d6770e/blockcraft/dragontest333/island.bin'];
+sources.reverse();
+const want=1546810;
+const assetKey=islandEarly.assetKey;
+const scenery=new Promise(resolve=>{window.islandStartScenery=()=>resolve(dragonScenery(assetKey));});
+let best=0,receiving=false;
+function report(pos){
+if(pos<=best)return;
+best=pos;
+const percent=Math.floor(100*best/want);
+if(progress.value!==percent){
+progress.value=percent;
+if(receiving)phase('Downloading game · '+percent+'%',percent);
+}
+}
+async function read(url,signal,reset,retry){
+const res=await fetch(url,{signal,priority:'high',cache:retry?'reload':'default',credentials:'omit',referrerPolicy:'no-referrer'});
+if(!res.ok)throw Error('Missing file');
+const b=new Uint8Array(want),reader=res.body.getReader();
+let pos=0;
+for(;;){
+const {done,value}=await reader.read();if(done)break;
+reset();b.set(value,pos);pos+=value.byteLength;report(pos);
+}
+if(pos!==want)throw Error('Incomplete download');
+return b;
+}
+async function fetchBundle(signal){
+for(let attempt=0;;attempt++){
+if(signal?.aborted)throw Error('Stopped');
+const request=new AbortController(),abort=()=>request.abort();
+signal?.addEventListener('abort',abort,{once:true});
+let timeout;
+const reset=()=>{clearTimeout(timeout);timeout=setTimeout(abort,attempt?9000:5000);};
+try{
+reset();
+return await read(sources[attempt],request.signal,reset,attempt>0);
+}catch(e){
+if(signal?.aborted||attempt+1>=sources.length)throw e;
+}finally{clearTimeout(timeout);signal?.removeEventListener('abort',abort);}
+await new Promise(ok=>setTimeout(ok,attempt?850:180));
+}
+}
+let primary=islandEarly.primary,preload=islandEarly.take(report);
+const preloadGame=()=>islandEarly.preload(primary.signal,report);
+async function keepEncrypted(bytes){
+const cache=islandEarly.cache;if(!cache)return;
+await cache.put(assetKey.href,new Response(bytes));
+for(const entry of await cache.keys())if(entry.url!==assetKey.href)await cache.delete(entry);
+}
+const denied='Could not open Islands. Sign in again.';
+const entryMessage=text=>text.replace(/Dragon (?:World|Test|333)|\bIsland\b/gi,'Islands');
+function conflict(data){
+if(!data.conflict)return false;
+root.classList.remove('quick');take=data.conflict;
+$('acInfo').textContent='You are playing in another tab or device. Continuing here will end that session.';
+showFields(false);toggle.hidden=true;progress.hidden=true;
+go.textContent='Continue here';back.hidden=false;back.textContent='Cancel';return true;
+}
+back.onclick=async()=>{if(working)return;waiting=false;clearTimeout(retryTimer);try{await api('logout',{id:user.id});}finally{location.replace(location.pathname);}};
+async function enter(target,fields,resuming,op='enter'){
+if(op==='launch')performance.mark('island-session-request');
+const request=()=>api(op,{...fields,id:user.id,take},false,0,target);
+let data=await request();
+if(resuming&&data.conflict&&performance.getEntriesByType('navigation')[0]?.type==='reload'){
+for(const ms of [250,750]){
+await new Promise(done=>setTimeout(done,ms));
+data=await request();
+if(!data.conflict)break;
+}
+}
+return data;
+}
+async function unlock(resuming){
+const keyRoom=room+'-key';
+let data;
+try{data=await enter(keyRoom,{},resuming);}
+catch(e){
+if(!resuming||e.status!==400)throw e;
+const account=(await api('me')).user;
+if(!allow(account))throw Error(denied);
+user=account;data=await enter(keyRoom,{},resuming);
+}
+if(conflict(data))return;
+take=undefined;
+const {lease}=data;
+try{
+if(!allow(data)||data.id!==user.id||!lease)throw Error(denied);
+const k=JSON.parse(data.values['blockcraft.blockcraft-7f3a91c4/isle1-'+keyRoom]||'{}').dragonPreviewKey;
+if(!/^[a-f0-9]{64}$/.test(k))throw Error(denied);
+const opening=unpack(k);opening.catch(()=>{});
+return opening;
+}finally{await api('leave',{lease,seq:1},false,0,keyRoom);}
+}
+async function download(key){
+const controller=new AbortController();
+if(!preload){primary=new AbortController();preload=preloadGame().catch(()=>null);}
+const cancelPreload=()=>primary.abort();
+controller.signal.addEventListener('abort',cancelPreload,{once:true});
+async function open(){
+const early=preload?await preload:null;
+preload=null;
+if(controller.signal.aborted)throw Error('Stopped');
+let bytes=early?.bytes||await fetchBundle(controller.signal);
+const decrypt=()=>crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+let clear;
+try{clear=await decrypt();}
+catch(e){
+if(!early?.stored)throw e;
+await islandEarly.cache.delete(assetKey.href).catch(()=>{});
+best=0;progress.value=0;phase('Restoring game files…',0);
+bytes=await fetchBundle(controller.signal);clear=await decrypt();
+}
+if(!early?.stored||bytes!==early.bytes)keepEncrypted(bytes).catch(()=>{});
+return clear;
+}
+receiving=true;
+phase(best===want?'Opening game files…':'Downloading game · '+progress.value+'%',progress.value);
+$('acInfo').textContent='Loading Islands…';
+go.textContent='Opening game files…';
+const timeout=setTimeout(()=>controller.abort(),55000);
+let clear;
+try{clear=await open();}
+catch{throw Error('Could not load Islands. Check your connection and retry.');}
+finally{clearTimeout(timeout);controller.abort();receiving=false;}
+progress.value=100;
+phase('Preparing Islands…');
+const files=await new Response(new Blob([clear]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+if(!files['game.js']||!files['dragon-hunts.js'])throw Error('Missing game files.');
+const terrain=files['island.txt'];
+let inflated;
+Object.defineProperty(files,'terrain',{value:{terrain,get ready(){
+if(inflated)return inflated;
+const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(terrain.trim()):Uint8Array.from(atob(terrain.trim()),c=>c.charCodeAt(0));
+return inflated=new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+}}});
+return files;
+}
+const worldKey='blockcraft.dragon333.lastWorld';
+function openWorld(){
+const url=new URL(location.href);
+url.searchParams.delete('room');
+if(url.searchParams.get('update333')==='1'){
+url.pathname=new URL('./',url).pathname;
+url.searchParams.delete('update333');
+}
+if(url.href!==location.href)history.replaceState(history.state,'',url);
+remember(worldKey,room);
+}
+function prepareGraphics(){
+if(window.islandCanvas&&!window.islandCanvas.getContext('webgl2')?.isContextLost())return;
+window.islandCanvas=null;
+try{
+const canvas=document.createElement('canvas');
+const mobile=matchMedia('(pointer:coarse)').matches;
+const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,powerPreference:mobile?'default':'high-performance'});
+if(gl&&!gl.isContextLost())window.islandCanvas=canvas;
+}catch{}
+}
+async function unpack(k,starterKey){
+if(typeof k!=='string'||!/^[a-f0-9]{64}$/.test(k))throw Error(denied);
+const raw=Uint8Array.from(k.match(/../g),p=>parseInt(p,16));
+const warm=scenery.then(open=>open(raw,user.id,starterKey)).catch(()=>null);
+const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+const [files]=await Promise.all([download(key),islandPayload.patch()]);
+files.scenery=Promise.race([warm,new Promise(ok=>setTimeout(ok,350))]);
+files.scenery.then(scene=>{
+if(!scene?.base&&files.terrain.terrain===files['island.txt'])return files.terrain.ready;
+}).catch(()=>{});
+return files;
+}
+function updateURL(){
+const url=new URL(location.href);
+url.pathname=new URL('./index.html',url).pathname;
+url.searchParams.set('update333','1');
+return url.href;
+}
+function openLatest(){
+phase('Opening the latest version…');
+location.replace(updateURL());
+}
+const entryKey='blockcraft.entry.'+room;
+async function lastEntry(pending){
+const last=JSON.parse(local(entryKey));
+if(last?.id!==user.id||pending&&pending.ticket!==last.ticket)return;
+const open=await navigator.locks?.query();
+if(!open?.held.some(l=>l.name==='blockcraft.play.'+room))return {...last,values:{...(pending||last).values}};
+}
+async function restore(resuming,entry){
+const backup='blockcraft.pending.'+room+'.'+user.id;
+let pending;try{pending=JSON.parse(local(backup));}catch{}
+async function join(op){
+try{return await enter(room,{pending},resuming,op);}
+catch(e){
+if(!pending||![400,413].includes(e.status))throw e;
+return enter(room,{},resuming,op);
+}
+}
+let data,files,last,early=true;
+const request=entry?Promise.resolve(entry):join('launch');
+request.then(reply=>{early=reply.conflict&&reply.conflict===last?.ticket;},e=>{early=!e.status||e.status>=500;});
+last=resuming&&!entry&&await lastEntry(pending).catch(()=>null);
+if(last)try{
+files=await unpack(last.launchKey,last.starterKey);
+if(early)data={...last,confirm:request,pending};
+}catch{remember(entryKey,null);best=0;}
+try{data??=await request;}
+catch(e){
+if(e.status===400&&resuming){
+const current=(await api('me')).user;
+if(!allow(current)||current.id===user.id)throw e;
+user=current;return restore(false);
+}
+if(e.status!==404)throw e;
+files=await unlock(resuming);
+if(!files)return;
+data=await join('enter');
+}
+if(conflict(data))return;
+take=undefined;
+let held=data.confirm?null:data.lease;
+function release(){
+if(!held)return;
+const lease=held;held=null;
+return api('leave',{lease,seq:1},true,0).catch(()=>{});
+}
+let left=false;
+const leaveEarly=async()=>{
+if(left)return;
+left=true;
+const late=held?data:await Promise.race([request.catch(()=>{}),new Promise(done=>setTimeout(done,3000))]);
+held=late?.lease;await release();
+};
+window.addEventListener('pagehide',release,{once:true});
+let deadline;
+try{
+if(!allow(data)||data.id!==user.id||!held&&!data.confirm)throw Error(denied);
+if(held)performance.mark('island-session-verified');
+if(window.islandReleaseCheck?.newer){
+await leaveEarly();openLatest();return;
+}
+const {launchKey:key,starterKey}=data;delete data.launchKey;delete data.starterKey;
+data.keys={launchKey:key,starterKey};
+const loading=async()=>{
+files??=await unpack(key,starterKey);
+if(!window.islandClientReady&&document.readyState==='loading'){
+phase('Loading world updates…');
+await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true}));
+}
+};
+await Promise.race([loading(),new Promise((_,fail)=>{
+deadline=setTimeout(()=>fail(Error('Could not load Islands in time.')),60000);
+})]);
+if(!held&&!data.confirm)throw Error('Could not load Islands. Try again.');
+if(!window.islandClientReady){
+let retry=false;
+try{
+retry=!sessionStorage.getItem('island.333.incomplete');
+sessionStorage.setItem('island.333.incomplete','1');
+}catch{retry=false;}
+if(retry){
+await leaveEarly();location.reload();return;
+}
+throw Error('Game download interrupted. Reload the page.');
+}
+if(window.islandReleaseCheck){
+await Promise.race([window.islandReleaseCheck.ready,new Promise(done=>setTimeout(done,800))]);
+if(!held&&!data.confirm)throw Error('Could not load Islands. Try again.');
+if(window.islandReleaseCheck.newer){
+phase('Opening the latest version…');
+await leaveEarly();
+openLatest();return;
+}
+}
+try{sessionStorage.removeItem('island.333.incomplete');}catch{}
+openWorld();
+const {prepare}=await islandPayload.patch();
+const session=prepare({api,room,local,remember,endpoint,sessionKey,getToken:()=>token,attachRelay});
+window.islandAccount=session(data);held=null;
+remember(nameKey,data.name);remember(idKey,data.id);
+if(!data.confirm)remember(backup,null);
+return files;
+}finally{
+clearTimeout(deadline);window.removeEventListener('pagehide',release);
+if(!window.islandAccount)await leaveEarly();
+}
+}
+function updateRequired(e){
+if(e.status!==409||entryMessage(e.message||'')!=='Islands has updated. Reload the page.')return false;
+const attempted=new URL(location.href).searchParams.get('update333')==='1';
+const refresh=()=>location.replace(updateURL());
+root.classList.remove('quick');
+showFields(false);progress.hidden=toggle.hidden=back.hidden=true;
+go.hidden=go.disabled=false;
+$('acTitle').textContent='Game update required';
+$('acInfo').textContent=attempted?'The latest version is still arriving. Try again in a moment.':'Opening the latest version of Islands…';
+go.textContent='Check for update';
+form.onsubmit=event=>{event.preventDefault();refresh();};
+if(!attempted)refresh();
+return true;
+}
+let retryTimer,delay=1500,waiting=false;
+function retryJoin(){
+if(!waiting||working||document.hidden||!navigator.onLine||!token||take)return;
+waiting=false;clearTimeout(retryTimer);
+if(user)play(true);else init().catch(retryInit);
+}
+window.addEventListener('online',retryJoin);
+document.addEventListener('visibilitychange',retryJoin);
+async function play(resuming=false){
+if(working)return;
+clearTimeout(retryTimer);waiting=false;working=true;go.disabled=back.disabled=toggle.disabled=true;err.hidden=true;
+try{
+let entry;
+if(!user){
+const name=input.value.trim();
+if(!name){input.focus();throw Error('Enter your player name.');}
+if(!allow({name})){input.focus();throw Error(denied);}
+if(!pin.value){pin.focus();return;}
+if(!/^\d{4}$/.test(pin.value))throw Error('Enter four digits.');
+if(creating&&pin.value!==confirmPin.value){confirmPin.focus();throw Error('The PINs must match.');}
+let open333=false;
+try{open333=!Object.keys(localStorage).some(k=>k.startsWith('blockcraft.pending.'+room+'.'));}catch{}
+performance.mark('island-pin-submitted');
+const request=api(creating?'register':'login',{name,pin:pin.value,confirm:creating?confirmPin.value:undefined,open333},false,0);
+prepareGraphics();
+pin.value=confirmPin.value='';pin.readOnly=input.readOnly=true;go.textContent=creating?'Creating account…':'Signing in…';
+const result=await request;
+if(!allow(result.user)||!result.token)throw Error(denied);
+user=result.user;entry=result.entry;
+}
+showFields(false);toggle.hidden=true;
+$('acInfo').textContent='Checking access for '+user.name+'…';
+go.textContent='Opening Islands…';
+phase(entry?'Opening your save…':'Signing in…');
+root.classList.add('quick');
+const opening=restore(resuming,entry);
+prepareGraphics();
+const files=await opening;
+if(!files)return;
+const data=window.islandAccount;
+performance.mark('island-files-ready');
+phase('Building nearby terrain…');
+window.removeEventListener('online',retryJoin);document.removeEventListener('visibilitychange',retryJoin);
+$('nameIn').value=data.name;$('nameIn').readOnly=true;
+$('acInfo').textContent='Loading the world for '+data.name+'…';
+go.hidden=back.hidden=true;
+const done=()=>{
+if($('overlay').style.display==='none')performance.mark('island-playable');
+observer.disconnect();clearTimeout(timer);root.remove();$('overlay').inert=false;
+const host=window.frameElement?.id==='sideways'?parent:window;
+host.dispatchEvent(new Event('island-playable'));
+};
+const observer=new MutationObserver(()=>{if($('overlay').style.display==='none')done();});
+observer.observe($('overlay'),{attributes:true,attributeFilter:['style']});
+const timer=setTimeout(done,30000);
+resolve(files);
+}catch(e){
+root.classList.remove('quick');
+if(updateRequired(e))return;
+if(e.status===401||!token){user=null;take=undefined;showLogin();}
+pin.value='';err.hidden=false;err.textContent=entryMessage(e.message||'Could not sign in.');
+if(user&&token&&!take&&(!navigator.onLine||e.status>=500||e.message.startsWith('Could not reach')||e.message.startsWith('Could not load Islands'))){
+waiting=true;retryTimer=setTimeout(retryJoin,delay);delay=Math.min(delay*2,30000);
+$('acInfo').textContent='Reconnecting automatically…';
+}
+if(user){go.textContent='Retry';back.hidden=false;back.textContent='Cancel';}
+else {input.readOnly=false;confirmPin.value='';if(input.value.trim())pin.focus();}
+}finally{working=false;pin.readOnly=false;go.disabled=back.disabled=toggle.disabled=false;}
+}
+pin.oninput=()=>{
 
-    if(/\D/.test(pin.value))pin.value=pin.value.replace(/\D/g,'');
-    if(!user&&creating&&pin.value.length===4)confirmPin.focus();
-  };
-  form.onsubmit=e=>{e.preventDefault();if(!window.islandAccount)play();};
-  function showLogin(){
-    root.classList.remove("quick");
-    input.readOnly=false;toggle.hidden=false;
-    $('acConfirmLabel').hidden=!creating;confirmPin.required=creating;
-    pin.enterKeyHint=creating?'next':'go';
-    $('acTitle').textContent=creating?'Create an account':'Welcome back';
-    $('acInfo').textContent=creating?'Choose a nickname and a PIN you only use for this game.':'Sign in with your Islands player name and PIN.';
-    toggle.textContent=creating?'Already have an account? Sign in':'Create an account';
-    showFields(true);go.hidden=false;
-    (input.value.trim()?pin:input).focus();
-    {
-      const start=()=>{if(!user&&!document.hidden&&root.isConnected)prepareGraphics();};
-      if(window.requestIdleCallback)requestIdleCallback(start,{timeout:350});else setTimeout(start,50);
-    }
-    input.required=pin.required=true;go.disabled=false;
-    go.textContent=creating?'Create & play':'Sign in & play';back.hidden=true;
-  }
-  let notice;try{notice=sessionStorage.getItem('bc.dragon.message');sessionStorage.removeItem('bc.dragon.message');}catch{}
-  if(notice&&entryMessage(notice)==='Islands has updated. Reload the page.')notice=null;
-  function retryInit(e){
-    if(updateRequired(e))return;
-    root.classList.remove("quick");
-    if(token&&(!e.status||e.status>=500)){
-      waiting=true;retryTimer=setTimeout(retryJoin,delay);delay=Math.min(delay*2,30000);
-      $('acInfo').textContent='Reconnecting automatically…';
-      return;
-    }
-    showLogin();err.hidden=false;err.textContent=entryMessage(e.message||'Could not connect');
-  }
-  async function init(){
-    if(!notice&&window.islandReleaseCheck?.newer){root.classList.add('quick');openLatest();return;}
-    if(token){
-      if(!notice)root.classList.add('quick');
-      showFields(false);
-      go.hidden=false;go.disabled=true;go.textContent='Opening Islands…';
-      const saved={id:local(idKey),name:local(nameKey)};
-      const account=!notice&&saved.id&&allow(saved)?saved:(await api('me')).user;
-      if(allow(account)){
-        user=account;
-        if(!notice){go.disabled=false;await play(true);return;}
-        input.required=pin.required=false;go.disabled=false;go.textContent='Play as '+user.name;
-        back.hidden=false;back.textContent='Sign out';err.hidden=false;err.textContent=entryMessage(notice);return;
-      }
-      forget(token);
-    }
-    showLogin();
-  }
-  performance.mark('island-login-ready');
-  init().catch(retryInit);
+if(/\D/.test(pin.value))pin.value=pin.value.replace(/\D/g,'');
+if(!user&&creating&&pin.value.length===4)confirmPin.focus();
+};
+form.onsubmit=e=>{e.preventDefault();if(!window.islandAccount)play();};
+function showLogin(){
+remember(entryKey,null);
+root.classList.remove("quick");
+input.readOnly=false;toggle.hidden=false;
+$('acConfirmLabel').hidden=!creating;confirmPin.required=creating;
+pin.enterKeyHint=creating?'next':'go';
+$('acTitle').textContent=creating?'Create an account':'Welcome back';
+$('acInfo').textContent=creating?'Choose a nickname and a PIN you only use for this game.':'Sign in with your Islands player name and PIN.';
+toggle.textContent=creating?'Already have an account? Sign in':'Create an account';
+showFields(true);go.hidden=false;
+(input.value.trim()?pin:input).focus();
+{
+const start=()=>{if(!user&&!document.hidden&&root.isConnected)prepareGraphics();};
+if(window.requestIdleCallback)requestIdleCallback(start,{timeout:350});else setTimeout(start,50);
+}
+input.required=pin.required=true;go.disabled=false;
+go.textContent=creating?'Create & play':'Sign in & play';back.hidden=true;
+}
+let notice;try{notice=sessionStorage.getItem('bc.dragon.message');sessionStorage.removeItem('bc.dragon.message');}catch{}
+if(notice&&entryMessage(notice)==='Islands has updated. Reload the page.')notice=null;
+function retryInit(e){
+if(updateRequired(e))return;
+root.classList.remove("quick");
+if(token&&(!e.status||e.status>=500)){
+waiting=true;retryTimer=setTimeout(retryJoin,delay);delay=Math.min(delay*2,30000);
+$('acInfo').textContent='Reconnecting automatically…';
+return;
+}
+showLogin();err.hidden=false;err.textContent=entryMessage(e.message||'Could not connect');
+}
+async function init(){
+if(!notice&&window.islandReleaseCheck?.newer){root.classList.add('quick');openLatest();return;}
+if(token){
+if(!notice)root.classList.add('quick');
+showFields(false);
+go.hidden=false;go.disabled=true;go.textContent='Opening Islands…';
+const saved={id:local(idKey),name:local(nameKey)};
+const account=!notice&&saved.id&&allow(saved)?saved:(await api('me')).user;
+if(allow(account)){
+user=account;
+if(!notice){go.disabled=false;await play(true);return;}
+input.required=pin.required=false;go.disabled=false;go.textContent='Play as '+user.name;
+back.hidden=false;back.textContent='Sign out';err.hidden=false;err.textContent=entryMessage(notice);return;
+}
+forget(token);
+}
+showLogin();
+}
+performance.mark('island-login-ready');
+init().catch(retryInit);
 });
 
 };</script>
@@ -1026,7 +1050,7 @@ if(window===window.top){
   }
 }
 function dragonScenery(asset){
-  const revision='ef663de681b5f31de6223410b995a0c705416119d403b9e79a4f37126279bb19',patch='96253774435bce30c889f1f2c5baac74b83dd0b6da4898b8036a77dc48ec0340';
+  const revision='9cff47100ee0061ffe244588d217825e5a01b350cad810e71e787a58e6e2e57b',patch='26958d8368a369533f1d7b8a1e43e36406ad8825ebce27725b5dfb7032728b8a';
   const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
   const enc=new TextEncoder(),subtle=crypto.subtle;
   const storage=async()=>caches.open(name);
@@ -1131,16 +1155,16 @@ window.islandStartScenery?.();delete window.islandStartScenery;
 /* end Island launch */</script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 5ae853aeaa6ce973
-  window.dragon333Version="0.1.100";
-  window.islandClientReady=true; // shell 3d151ed47f8212f9
+  const islandScript=document.currentScript; // 999276c79cbaf538
+  window.dragon333Version="0.1.102";
+  window.islandClientReady=true; // shell 3bd84633f9c8b981
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 03dbcd0278bbf6b4a3d3e013091825afe3b16439567eb267a28c778e34a28390
+  // 0721793b27bce8cd06fbbff38b00b9b96195d60178550dca7b7b3b0b00a55151
 })();
 </script>
 </body>
