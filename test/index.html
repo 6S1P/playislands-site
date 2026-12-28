@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
 <title>Islands · TEST</title>
-<script>if(window===window.top&&navigator.serviceWorker)window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register('/test/test-shell.js?v=0.1.193',{scope:'/test/',updateViaCache:'none'}).catch(()=>{}));</script>
+<script>if(window===window.top&&navigator.serviceWorker)window.addEventListener('DOMContentLoaded',()=>navigator.serviceWorker.register('/test/test-shell.js?v=0.1.194',{scope:'/test/',updateViaCache:'none'}).catch(()=>{}));</script>
 <meta name="apple-mobile-web-app-title" content="Islands">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -45,7 +45,7 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":1778003,"hash":"5ce1283c5161a3ef58a9ae38f216ad150e458766361c06e3c8c269940bf17cb8","sizes":[21373,170191,165328,239220,32105,46835,14359,26593,143483,128410,217794,227313,210155,52458,47793,17722,16871],"parts":["cef5fa55d22eb0b9a31e9750e29f18541759415ad8e4c789c7cdf2daecffd060","743ec5db50a3034f9ec7d3d3eba4f5d0e99bfcdfff677ef150babb728babcd1e","d9da3d84433214179bc6e611a048983c81211a8944b2dc6874a84468fe476b06","db67ff64019932d4b6235deb1f98a20511f8998e9cff17600808fd2d0d2cf3f7","af45eb35d51dd5511381f9bbd5cd6748f535231a48279eeaa9b07e9d764cd194","4d0cd0b6fb3b9401523dd2cfbe3f02a70053fdac67fdb1bffa793b6c8015321e","3f90d3fb247cb22ed1c9eb969694bc004d21dc312299f0c59618d8110a4007fc","e227e648425dc14bbde82e4e84af94dbfca05d8ac226dc5472166b34a43c893c","b1e77fd98b9c2a32d8f449904caceecb907c3076299775843b7522e8c3a9562c","e528b5f8a1f4a2d48b62a6aaf8bf1758e9b686c175d585d09be44ec1e9d25047","889b59510ec16891c56956d82ea9cb6a4695a9fbc7cae86f548a9cf587fa5012","8330b90f6b4b27b1c4b1c3f449f1c92fd0262f6d9bcef6509cb3186ebe4d9d2b","95f1acf57536d9266aaf3688bbd03f3e2e19304ace46b4d89b68b8b033b40b4d","f4ca9a67c2b7a9fff6d0a5f545ef3c14482829c43402962a5a2a3d08f6a912c8","9b5ecab09f3c4874d4de2e6beeac66ebbcf9381cf46b0fc834e1893820798500","2648413c263a8e06e7b345f07e105d53b52b19e396ccf2db395b5666bf26441d","210fafcc9874c598d0427f2657a7a771d135b11031a3a0c82a90d33b71b5200d"]},"revision":193};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":1779554,"hash":"ae5d80a2c52b8dafb9ddb1b67c8bb4ad337393f1833439da95aa1e837993f741","sizes":[21373,170191,165328,239220,32691,46835,14359,26661,143483,128410,217794,227313,210155,52458,48690,17722,16871],"parts":["cef5fa55d22eb0b9a31e9750e29f18541759415ad8e4c789c7cdf2daecffd060","743ec5db50a3034f9ec7d3d3eba4f5d0e99bfcdfff677ef150babb728babcd1e","d9da3d84433214179bc6e611a048983c81211a8944b2dc6874a84468fe476b06","db67ff64019932d4b6235deb1f98a20511f8998e9cff17600808fd2d0d2cf3f7","268c9e218eed4c2b1e3536d395425d9783be433d5e957b90067e40bfe57196de","4d0cd0b6fb3b9401523dd2cfbe3f02a70053fdac67fdb1bffa793b6c8015321e","3f90d3fb247cb22ed1c9eb969694bc004d21dc312299f0c59618d8110a4007fc","5c96c1b28892609528e86c83ed8f6af7ac6e38af37fc9f7856ee65262b90d0b6","b1e77fd98b9c2a32d8f449904caceecb907c3076299775843b7522e8c3a9562c","e528b5f8a1f4a2d48b62a6aaf8bf1758e9b686c175d585d09be44ec1e9d25047","889b59510ec16891c56956d82ea9cb6a4695a9fbc7cae86f548a9cf587fa5012","8330b90f6b4b27b1c4b1c3f449f1c92fd0262f6d9bcef6509cb3186ebe4d9d2b","95f1acf57536d9266aaf3688bbd03f3e2e19304ace46b4d89b68b8b033b40b4d","f4ca9a67c2b7a9fff6d0a5f545ef3c14482829c43402962a5a2a3d08f6a912c8","211b1ea3d994ffb5a1b37d4df38c9c351e0deb6424f261cdd181ab52eb85d954","2648413c263a8e06e7b345f07e105d53b52b19e396ccf2db395b5666bf26441d","210fafcc9874c598d0427f2657a7a771d135b11031a3a0c82a90d33b71b5200d"]},"revision":194};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
 const roots=['/test/parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/test/parts/',
 'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/test/parts/'];
@@ -184,7 +184,7 @@ return {code,prepare,install};
 }
 return {load,patch,base:(signal,report)=>load(spec.base,signal,report)};
 })(islandRelease);
-const loginPart={"hash":"0070dbe61162a78c4e75b5fa5ef42da9d8a7a898397c0fb192255b6f0e50d3a3","size":18205};
+const loginPart={"hash":"a812a38d89f79bad0f9811be84ddffb78b6b1f7b4d9ce5bb6731204f8fe1e295","size":18204};
 const readLogin=()=>islandPayload.load({...loginPart,parts:[loginPart.hash],login:true}).catch(()=>null);
 let islandLogin=islandPayload&&readLogin();
 const islandEarly=islandPayload&&(function beginIslandDownloads(payload,spec){
@@ -235,7 +235,7 @@ return live;
 }catch{}finally{clearTimeout(timer);}
 })();
 return state;
-})("0.1.193");</script>
+})("0.1.194");</script>
 <style id="islandGameStyle">
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -305,17 +305,17 @@ const loginReady=(async()=>{
 </script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 6989d6fc7cf8c960
-  window.dragon333Version="0.1.193";
+  const islandScript=document.currentScript; // 9b196c8063b85148
+  window.dragon333Version="0.1.194";
   await loginReady;
-  window.islandClientReady=true; // shell 07a893a1a742775c
+  window.islandClientReady=true; // shell 078f9146cd2c059d
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // 5ce1283c5161a3ef58a9ae38f216ad150e458766361c06e3c8c269940bf17cb8
+  // ae5d80a2c52b8dafb9ddb1b67c8bb4ad337393f1833439da95aa1e837993f741
 })();
 </script>
 <!-- game build 762f5d37017a488d39481334b6ffd73f7190b95887e2571ca25bab3adbb64986 -->
