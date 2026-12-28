@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<base href="/">
+<base href="/test/">
+<!-- game.js source 19d37ba40fdb6bb7da159a6b1c3f8c70c912c81d0f9caad6dd440f4767507292 -->
 <meta name="robots" content="noindex,nofollow">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=overlays-content">
@@ -15,11 +16,11 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <script>
 {let f=null;try{f=window.frameElement;}catch(e){}
-if(!(f&&f.id==='sideways')&&'ontouchstart' in window&&matchMedia('(pointer:coarse)').matches)document.documentElement.className='shell';else if(f?.id==='sideways')import('/landscape.js?v=eff889d7f761').catch(()=>{});}
+if(!(f&&f.id==='sideways')&&'ontouchstart' in window&&matchMedia('(pointer:coarse)').matches)document.documentElement.className='shell';else if(f?.id==='sideways')import('/test/landscape.js?v=eff889d7f761').catch(()=>{});}
 /* Islands artwork */
 if(document.documentElement.className!=='shell'){
   window.islandBackdrop=(async()=>{
-    const local='./island-moonrise.webp',first='https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/island-moonrise.webp';
+    const local='./island-moonrise.webp',first='https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/test/island-moonrise.webp';
     let src=first;
     if(first!==local&&navigator.serviceWorker?.controller&&window.caches){
       try{
@@ -46,10 +47,10 @@ if(document.documentElement.className!=='shell'){
 <script>
 const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":775479,"hash":"eee3b7daa332077742c6b82fee9c07883a3446d8029c056c5bb73555622ab247","parts":["bc01b4594553d0022a8069bb8ed243dbcc7cc68a3cecae0fe3ec8c6ce9521cc5","47cb7b66037036878e6bf6959a6af574e3b20a5523b9da003ec72188d7b5daf1","e76e2e596f693dfeaa482484b2c2dcd0d07a091e5d21b087fa2a2047d9f5af65"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
-const roots=['/parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/parts/',
-'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/parts/'];
+const roots=['/test/parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/test/parts/',
+'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/test/parts/'];
 let preferred=2;
-const store=(async()=>{try{return await caches.open('island-333-parts-v1');}catch{}})();
+const store=(async()=>{try{return await caches.open('island-333-test-parts-v1');}catch{}})();
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),
 n=>n.toString(16).padStart(2,'0')).join('');
 const current=new Set([...spec.base.parts,...spec.patch.parts]);
@@ -183,7 +184,7 @@ let cache,seen=0,notify;
 async function preload(signal,report){
 try{
 const hit=await Promise.race([(async()=>{
-cache=await caches.open('island-333-bundle');
+cache=await caches.open('island-333-test-bundle');
 const saved=await cache.match(assetKey.href);
 if(saved)return new Uint8Array(await saved.arrayBuffer());
 })(),new Promise(ok=>setTimeout(ok,180))]);
@@ -223,7 +224,7 @@ return live;
 }catch{}finally{clearTimeout(timer);}
 })();
 return state;
-})("0.1.158");</script>
+})("0.1.159");</script>
 <style id="islandGameStyle">
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -1018,7 +1019,7 @@ if(window===window.top){
 }
 function dragonScenery(asset){
   const revision='48011cc324417950edebf64a0220ee88263ea690fe6981e2eb21545417023e01',patch='2ade2d1ef0884a3b18238d9f5c27966e013ce17b690b78d1841648f455ae4095';
-  const name='island-333-scenery-v1',url=new URL('./island-scenery',location.href).href;
+  const name='island-333-test-scenery-v1',url=new URL('./island-scenery',location.href).href;
   const enc=new TextEncoder(),subtle=crypto.subtle;
   const storage=async()=>caches.open(name);
   const lookup=suffix=>storage().then(c=>c.match(url+suffix)).catch(()=>null);
@@ -1116,9 +1117,9 @@ window.islandStartScenery?.();delete window.islandStartScenery;
 /* end Island launch */</script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // 62d483c66fdd785d
-  window.dragon333Version="0.1.158";
-  window.islandClientReady=true; // shell 62e5b743ebf1f6de
+  const islandScript=document.currentScript; // 5051e30d930903ad
+  window.dragon333Version="0.1.159";
+  window.islandClientReady=true; // shell f2e0538c7ff82fe4
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
