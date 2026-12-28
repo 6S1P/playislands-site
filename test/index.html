@@ -44,7 +44,7 @@ if(document.documentElement.className!=='shell'){
 /* end artwork */
 </script>
 <script>
-const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":1002233,"hash":"ca042c521deecde57e6ff51be96c3722bd18de4be160cdb3c4b0bf83a8f44ef9","parts":["bc01b4594553d0022a8069bb8ed243dbcc7cc68a3cecae0fe3ec8c6ce9521cc5","47cb7b66037036878e6bf6959a6af574e3b20a5523b9da003ec72188d7b5daf1","6f2873aed301126f9bcc5ea7fa443a92c601e90e0d646573ccbb6a7799e39b2b","572c23959108102425847308908aa9782eddbc310f3a638faa5be9b9f6d4e174"]}};
+const islandRelease={"unit":262144,"base":{"size":1546810,"hash":"9731398828101062907157e2ed107c727e84b997549427eabc8020f73a53dd34","parts":["d8174628b67600f7cf633cf32df1562b69f80f12a4234ba415b11dac9272f4c4","d47634995e8bd8e667b08f7cb137cdde581772bcf522e45167b515b6035af38a","cbca6fdf9c197a20da5e54b0b0259a83ecd4227ef37ae6e4bd02ff663d66d8d7","7e6e1b48cf332d24ff5fcad4fb94185398e718758bc8eb22c6a89ae324885f3d","1a987b5aec43fd017f5812d20c8e0fdbba30047a44efb176b97dd69e8aca0320","0c3fa3dcd509815812bead51f1efca0ee6b0633b96c1ff782c6745206cd587ad"]},"patch":{"size":1043175,"hash":"22b68efe63db0c7dba13af294019d5284f3ec21944e82fe0288e08e3f1d5791d","parts":["bc01b4594553d0022a8069bb8ed243dbcc7cc68a3cecae0fe3ec8c6ce9521cc5","47cb7b66037036878e6bf6959a6af574e3b20a5523b9da003ec72188d7b5daf1","7b1c43993ccf4542815c9a7203c73fad42170faa55ee0120214628e77ba03e5b","8b6c8ad575dac43d9f45bd177abdc60e337d0b14d8f147d50e71319c476084a2"]}};
 const islandPayload=document.documentElement.className==='shell'?null:(function createDownloads(spec){
 const roots=['/test/parts/','https://raw.githubusercontent.com/6S1P/playislands-site/main/test/parts/',
 'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/test/parts/'];
@@ -223,7 +223,7 @@ return live;
 }catch{}finally{clearTimeout(timer);}
 })();
 return state;
-})("0.1.163");</script>
+})("0.1.164");</script>
 <style id="islandGameStyle">
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Courier New',ui-monospace,monospace;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
@@ -1023,7 +1023,7 @@ if(window===window.top){
   }
 }
 function dragonScenery(asset){
-  const revision='3ee417a268e017485cc561439184f10568bffb9e6a5091457df3409a42fd0e3b',patch='7c0980377077a739b6179f9658d50ef29c0f9443d32a41a1b6e59b6132dfec5c';
+  const revision='1839ff1dae119fb475f9766ef8bfd8bcd3e2a1b324c9a7f3df20300178ba17eb',patch='87bee3b9a9123159361a9a3c60e890ac3142b41902fc8f9b45bb2fb914917a47';
   const name='island-333-test-scenery-v1',url=new URL('./island-scenery',location.href).href;
   const enc=new TextEncoder(),subtle=crypto.subtle;
   const storage=async()=>caches.open(name);
@@ -1122,18 +1122,18 @@ window.islandStartScenery?.();delete window.islandStartScenery;
 /* end Island launch */</script>
 <script>
 (async()=>{
-  const islandScript=document.currentScript; // cc4c0b9a50fd2e6d
-  window.dragon333Version="0.1.163";
-  window.islandClientReady=true; // shell eb765b2a5aacd541
+  const islandScript=document.currentScript; // b9e0145deb5d45ce
+  window.dragon333Version="0.1.164";
+  window.islandClientReady=true; // shell de621b33f4ae0491
   const files=await islandEntry;
   islandEntry=null;
   if(!window.islandAccount||!files)return;
   watchDragonTuning(window.islandAccount);
   watchIslandUpdates(islandScript,window.islandAccount).catch(()=>{});
   await (await islandPayload.patch()).install(files);
-  // ca042c521deecde57e6ff51be96c3722bd18de4be160cdb3c4b0bf83a8f44ef9
+  // 22b68efe63db0c7dba13af294019d5284f3ec21944e82fe0288e08e3f1d5791d
 })();
 </script>
-<!-- game build 9fe622ff84936962e28652597c53e628e16e8b1a41d57dc6f3a1d3d6b6a42f3a -->
+<!-- game build c55b59e95e51ad2d0b2a8104534daa71f89865ac278cc4a636e39db6ac4c6def -->
 </body>
 </html>
