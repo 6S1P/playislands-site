@@ -1,7 +1,7 @@
 // Public, release-pinned HTML only. The Test launcher's normal version
 // check runs on every visit, including when this response comes from disk.
 const home=self.registration.scope,html=home+'index.html';
-const expected='5ea87833ce00c536f66f154ef410a300e0be08d60a3598f70ed8f77f4b54da2a',key=html+'?sha256='+expected;
+const expected='a08754a3e587a6ae3e6e3e824d18a203f9d1282758d78c9f2075986e4dbe9222',key=html+'?sha256='+expected;
 const store=()=>caches.open('island-333-test-shell-v1');
 const mirrors=['https://raw.githubusercontent.com/6S1P/playislands-site/main/test/',
   'https://cdn.jsdelivr.net/gh/6S1P/playislands-site@main/test/'];
