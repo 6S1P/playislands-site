@@ -1,7 +1,7 @@
 // Public, release-pinned HTML only. The Test launcher's normal version
 // check runs on every visit, including when this response comes from disk.
 const home=self.registration.scope,html=home+'index.html';
-const expected='ea2388e1c469614100566bb3d062bdf409cb9d1e582d426dd211c844227b348f',key=html+'?sha256='+expected;
+const expected='5f6abe5e0c77d9c88413282e951f1152db115bec55919cec1aae0457cfb9515c',key=html+'?sha256='+expected;
 const store=()=>caches.open('island-333-test-shell-v1');
 async function verified(response){
   if(response?.status!==200||response.redirected)return;
