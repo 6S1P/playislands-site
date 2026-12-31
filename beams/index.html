@@ -33,6 +33,11 @@
   #tools{position:fixed;bottom:15px;right:18px;display:flex;align-items:center;gap:8px}
   #tools button,#tools span{background:var(--paper);color:var(--ink);box-shadow:0 2px 5px #1233;font-size:14px;border-radius:10px;padding:7px 12px}
   #tools span{font-variant-numeric:tabular-nums}
+  body:not([data-stands]) #lineButton{display:none}
+  #checkLink{font-weight:600;color:var(--sea)}
+  #privateOnly{margin-top:20px;padding-top:12px;border-top:1px solid #cfded8}
+  #connections{font-size:14px;white-space:pre-line;max-height:24vh;overflow:auto}
+  #connection{max-height:94vh;overflow:auto}
   #update,#island{position:fixed;left:16px;max-width:min(92vw,560px);box-shadow:0 3px 16px #1235;padding:9px 14px;font-size:14px}
   #update{bottom:16px;background:#174c49}
   #update:disabled{opacity:1;cursor:default}
@@ -54,6 +59,7 @@
   body > #crew #crewStatus{padding:0 10px}
   [data-stands=plays] #crew,[data-failed] #crew{display:none}
   [data-joining][data-stands=menu] #room{pointer-events:none}
+  #outage{position:fixed;right:16px;top:14px;max-width:min(86vw,425px);padding:10px 15px;background:var(--paper);font-size:14px;font-weight:600;color:#713704;border-radius:12px;box-shadow:0 3px 16px #1235;pointer-events:none}
   #grab{position:fixed;bottom:20%;left:50%;transform:translateX(-50%);box-shadow:0 2px 18px #1236}
   .sheet{width:min(422px,94vw);padding:30px;border-radius:22px;box-shadow:0 8px 52px #06283336}
   .sheet h2{font:700 30px/1.15 Georgia,serif;letter-spacing:-.9px;margin:0 0 14px}
@@ -118,9 +124,24 @@
   <noscript>Turn on JavaScript to play.</noscript>
 </section>
 </main>
+<div id="outage" role="status" hidden></div>
 <button id="island" aria-live="polite" hidden></button>
 <button id="update" aria-live="polite" hidden></button>
-<div id="tools"><span id="version"></span><button id="report">Copy report</button></div>
+<dialog id="connection" class="sheet" aria-labelledby="lineTitle">
+  <p class="eyebrow">Beams &amp; Boulders</p>
+  <h2 id="lineTitle">Connection</h2>
+  <p id="roundTrip"></p>
+  <a id="checkLink" href="./line/" target="_blank" rel="noopener noreferrer">Run a two-minute check ↗</a>
+  <section id="privateOnly" hidden>
+    <strong>Direct movement · Optional</strong>
+    <p>WebRTC reveals your network address to other players in this private world who also agree. Cloudflare checks your address to help you connect. Only allow this with friends you trust.</p>
+    <p>When it’s faster, friends send walking positions directly. The server still handles changes and saves. Sharing ends when you disconnect.</p>
+    <p id="connections" aria-live="polite"></p>
+    <div class="buttons"><button id="direct">Allow direct movement</button><button class="light" id="copyRoutes" hidden>Copy times</button></div>
+  </section>
+  <div class="buttons"><button id="endLine" class="light">Done</button></div>
+</dialog>
+<div id="tools"><span id="version"></span><button id="lineButton">Connection</button><button id="report">Copy report</button></div>
 <dialog id="manual"><p>Copy the selected text</p><textarea rows="9" cols="38" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="visit" class="sheet" aria-labelledby="visitTitle">
   <form id="joinForm">
@@ -151,7 +172,7 @@
 </dialog>
 <button id="grab" hidden>Click to move</button>
 <script type="module">
-const build = {"version":"0a9fc71d4dfd","pin":"25aed7d5620258279d5ce01b453881ab2df2ff02","paint":"2246f31a3e0c0fd0","bytes":34336970,"js":["8c03e6095ccaaeb20f11c6f46df7c27d1a1c8e67514c8f02a3b49843741ef5dc",18706],"decoder":["86b42d2fd383354ccef9c30e6e85144ab2cf8657aed1d69daf8b6643d6a83a90",102644],"brotli":[["4ba6601eb4360ffefaa082fe33c5ad8070dbdced9a88c243b56f9237f8a28af8",919682],["3e043df633b83f893d79cdee1b1979295380685a346937761a7df1e51735bd57",885644],["e771747d7ec4c6909e630cf3778838c102d130fd71ec783b659ab2cf566f67bd",1145690],["ca3151dc0cf3d44b70cf9cab1b43ecec80d3f449f0884f14df587029f817e474",1019026],["c4ba9b89ecdb9cb1cea826fa53445ed3db586393b53f7569067dcc9762a3003e",632245],["5a27d866b9b6dbebe391ae7bc092b3bd783e7167e55a24ffb3d6eb9adcfb565f",708744],["b977501c18fd4ca8c8f63ef7a34e1c5d49cf9de5c39368ee7ddbdebd526ceabc",471890]],"scene":["dbea5580860a88577427ac6a33b95357d5bd076c8a1c66ebd4b83fe6321ed4cf",33067],"protocol":2,"land":"104b31ea-cf431271-8caf34ad-3222b766"};
+const build = {"version":"4b89b259579a","pin":"4fcceebc5dc74d31ab851e543e22b8a6998ac66f","paint":"2246f31a3e0c0fd0","line":"c824206b7a038e6d9d05cfebc016cb481d242971d3cbeaa2c5abfd75400a5fa4","bytes":34337210,"js":["e1ba32b33d68fc2bf6bdf75de8fcfe9744215412509f08e078171c847ec5edf4",18757],"decoder":["86b42d2fd383354ccef9c30e6e85144ab2cf8657aed1d69daf8b6643d6a83a90",102644],"brotli":[["e436a6840de9fd502c94e1e44e45440807144141a30638ca78dedc772fb64ecc",919399],["ff3ce185b1b0d8043feb9bff9b414721c0caefc3816ba33082fe0c09dc24913c",885439],["873b21da2a4ec9edb7147426c5b612b6d5ff24ebb6576fa0a112addf099bbd94",1145335],["efee56911d05d43ece421ded87f8f06e0f57be52febd25fcb2c19e45fa44d0d6",1019480],["6d0e042c7024127912282df78af014039be227f869cf609cb72bd89c3fa2efcd",631948],["c55bf30b2f493da6bbe01d1660b33fdbe794cdc4fba18f2be1a2a3466c5f6141",709842],["b977501c18fd4ca8c8f63ef7a34e1c5d49cf9de5c39368ee7ddbdebd526ceabc",471890]],"scene":["dbea5580860a88577427ac6a33b95357d5bd076c8a1c66ebd4b83fe6321ed4cf",33067],"protocol":2,"land":"104b31ea-cf431271-8caf34ad-3222b766"};
 // Inlined by make.mjs so that a repeat visit needs just the page.
 export function compression() {
   try { new DecompressionStream("brotli"); return "brotli"; }
@@ -595,6 +616,7 @@ export function placeKey(id, land) {
 
 export function installFriends($, copy, build, updates) {
   const page = new URL(location.href), routes = roomRoutes(page);
+  const network = installLine($,copy,routes);
   const body = document.body, crew = $("crew"), input = $("nickname");
   const prefix = routes.trial ? "beams-next-" : "beams-";
   const load = key => { try { return localStorage.getItem(prefix+key) || ""; } catch { return ""; } };
@@ -647,6 +669,7 @@ export function installFriends($, copy, build, updates) {
   }
   let island, until;
   function listen(ws) {
+    network.watch(ws,!!current?.id);
     island = null;
     ws.addEventListener("message",({data}) => {
       if (data === "land\tfresh" || data === "land\treturned") island = data.slice(5);
@@ -678,21 +701,30 @@ export function installFriends($, copy, build, updates) {
       try { warm = connect(); } catch { /* The game's retry handles this. */ }
     }
   }
+  let brief;
+  function reconnect(event,count) {
+    const bar=$("outage");
+    clearTimeout(brief);
+    bar.hidden=false;
+    bar.textContent = event==="lost" ? "Reconnecting · Holding changes here for up to 40 seconds" :
+      event==="back" ? "Back with your friends" : count ?
+      "Rejoining from the server copy. Unconfirmed changes may be missing." :
+      "Rejoining from the server copy…";
+    if (event!=="lost") brief=setTimeout(()=>{bar.hidden=true;},event==="back" ? 3500 : 12000);
+  }
   globalThis.beamsSocket = () => {
     if (!routes.world) throw Error("A loopback world is required");
     if (!current?.id) return listen(new WebSocket(routes.world));
     const ws = warm;
     warm = null;
-    return ws && ws.readyState <= 1 && sockets.get(ws) === current ? ws : connect();
+    const room=current;
+    const first=ws && ws.readyState<=1 && sockets.get(ws)===room ? ws : connect();
+    return new GameChannel(first,room,()=>{
+      if (current!==room) throw Error("Left this world");
+      return connect();
+    },network.write,reconnect);
   };
-  globalThis.beamsSay = (ws, text) => {
-    const room = sockets.get(ws);
-    if (room && text.startsWith("hello\t")) {
-      if (ws.protocol !== "beams."+room.id) return ws.close();
-      text += "\t" + [room.invite,room.visitor,room.owner].join("\t");
-    }
-    ws.send(text);
-  };
+  globalThis.beamsSay = (wire,text) => wire.send(text);
   globalThis.beamsJoin = () => {
     const name = requested;
     requested = undefined;
@@ -707,6 +739,8 @@ export function installFriends($, copy, build, updates) {
   }
   function forget(clear = true) {
     updates.cancel();
+    network.stop();
+    $("outage").hidden = true;
     $("island").hidden = true;
     if (clear) save("last","");
     if (warm) warm.close();
@@ -981,6 +1015,7 @@ export function installFriends($, copy, build, updates) {
     else visit(room);
   } else if (!page.hash && last === "west" && person()) queue(null,person());
   return {prepare, failed:() => {
+    network.stop();
     for (const d of document.querySelectorAll(".sheet[open]")) { d.onclose = null; d.close(); }
     if (warm) warm.close();
     requested = undefined;
@@ -1122,6 +1157,567 @@ export function installUpdates($, current, download) {
       if (!ready && !target) line("");
     },
   };
+}
+
+// A time stamp is just one more transient, length-prefixed move. Older
+// games skip unknown moves. All of the original bytes, including the hands
+// on a steering wheel, always travel on the ordinary server connection.
+function validPose(p) {
+  return p.length===5 && p.every(v=>Number.isFinite(v) && Math.abs(v)<1e6) &&
+    Math.abs(p[3])<=3.3 && Math.abs(p[4])<=3.3;
+}
+export function readMotion(bytes, received) {
+  if (bytes[0]!==2) return;
+  const view = new DataView(bytes.buffer,bytes.byteOffset,bytes.length);
+  let point, stamp;
+  for (let i=received ? 3 : 1; i<bytes.length;) {
+    if (i+4>bytes.length) return;
+    const size = view.getUint32(i,true);
+    i+=4;
+    if (!size || i+size>bytes.length) return;
+    if (bytes[i]===80 && size>=29) { // P, see Game::stance
+      if ((bytes[i+1]&24) || view.getUint32(i+2,true)) point=null;
+      else {
+        point = [view.getFloat32(i+6,true),view.getFloat32(i+10,true),view.getFloat32(i+14,true),
+          view.getInt16(i+18,true)/10000,view.getInt16(i+20,true)/10000];
+        if (!validPose(point)) return;
+      }
+    }
+    if (bytes[i]===90 && size===5) stamp = view.getUint32(i+1,true);
+    i+=size;
+  }
+  if (point !== undefined) return {point,stamp};
+}
+export function timestamp(bytes,time) {
+  const out = new Uint8Array(bytes.length+9);
+  out.set(bytes);
+  out[bytes.length]=5;
+  out[bytes.length+4]=90; // Z
+  new DataView(out.buffer).setUint32(bytes.length+5,time,true);
+  return out;
+}
+// Only this 25-byte picture travels on the optional direct channel.
+export function picture(point,stamp) {
+  const bytes = new ArrayBuffer(25), view = new DataView(bytes);
+  view.setUint8(0,80);
+  view.setUint32(1,stamp,true);
+  point.forEach((v,i)=>view.setFloat32(5+4*i,v,true));
+  return bytes;
+}
+export function readPicture(bytes) {
+  if (!(bytes instanceof ArrayBuffer) || bytes.byteLength!==25) return;
+  const view = new DataView(bytes);
+  if (view.getUint8(0)!==80) return;
+  const point = Array.from({length:5},(_,i)=>view.getFloat32(5+4*i,true));
+  if (validPose(point)) return {point,stamp:view.getUint32(1,true)};
+}
+const motionDistance = (a,b)=> Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+
+// The arrival schedule on a 300 ms connection can be very uneven. Use
+// sender intervals and a short adaptive playout delay for *drawing only*.
+// Duplicate, reordered and stale frames never move the cursor backwards.
+export class Visitor {
+  frames = [];
+  jitter = 0;
+  put({stamp,point},now) {
+    if (!point || stamp===undefined) { this.frames=[]; return; }
+    const last = this.frames.at(-1);
+    const gap = last ? (stamp-last.stamp)|0 : 0;
+    if (last && gap<=0 && now-last.arrival<3000) return;
+    const time = last ? last.time+gap : stamp;
+    const transit = now-time;
+    if (!last || gap<=0 || gap>600 || now-last.arrival>850 || motionDistance(last.point,point)>8) {
+      this.frames=[];
+      this.jitter=0;
+      this.offset=transit;
+      this.cursor=time-110;
+      this.sample=now;
+    } else {
+      const error = Math.abs(now-last.arrival-gap);
+      this.jitter += .22*(Math.min(150,error)-this.jitter);
+      // Follow the centre of arriving samples, since the fastest one alone
+      // would leave no frame in reserve through a jittery stretch.
+      this.offset += Math.max(-30,Math.min(30,(transit-this.offset)*.14));
+    }
+    this.frames.push({stamp,time,point,arrival:now});
+    if (this.frames.length>18) this.frames.shift();
+  }
+  at(now) {
+    const frames = this.frames, last = frames.at(-1);
+    if (!last || now-last.arrival>850) return;
+    const target = now-this.offset-110-Math.min(80,this.jitter);
+    const dt = Math.max(0,now-this.sample);
+    const drift = target-(this.cursor+dt);
+    this.cursor = dt>350 ? target : this.cursor+dt*(1+Math.max(-.22,Math.min(.30,drift/230)));
+    this.cursor=Math.min(this.cursor,last.time);
+    this.sample=now;
+    if (this.cursor<=frames[0].time) return frames[0].point;
+    if (this.cursor>=last.time) return last.point;
+    let i=1;
+    while (frames[i].time<this.cursor) ++i;
+    const a=frames[i-1], b=frames[i], amount=(this.cursor-a.time)/(b.time-a.time);
+    return a.point.map((v,j)=>{
+      const delta=b.point[j]-v;
+      return v+amount*(j===3 ? Math.atan2(Math.sin(delta),Math.cos(delta)) : delta);
+    });
+  }
+  show(pose,now) {
+    const sample = this.at(now);
+    if (!sample || motionDistance(sample,pose)>8) return false;
+    pose.set(sample);
+    return true;
+  }
+}
+
+// A direct line is an optional drawing aid. Server changes and game input
+// always keep their ordered WebSocket path. No microphone, camera or TURN.
+const middleRTT = a => [...a].sort((x,y)=>x-y)[a.length>>1];
+const prettyRTT = t => Number.isFinite(t) ? Math.round(t)+" ms" : "no reply";
+export class Comparison {
+  pairs = [];
+  faster = false;
+  record(relay,direct) {
+    this.pairs.push([relay,direct]);
+    if (this.pairs.length>5) this.pairs.shift();
+    this.relay = middleRTT(this.pairs.map(p=>p[0]));
+    this.direct = middleRTT(this.pairs.map(p=>p[1]));
+    const last = this.pairs.slice(-3);
+    const reliable = last.length===3 && last.every(p=>Number.isFinite(p[1]) && p[1]<1000);
+    const advantage = this.relay-this.direct;
+    this.faster = reliable && advantage>(this.faster ? 8 : 25) &&
+      last.every(p=>p[1] < Math.max(200,this.relay*1.1));
+  }
+}
+export function validOffer(sdp) {
+  const media = sdp.split(/\r?\n/).filter(line=>line.startsWith("m="));
+  return sdp.length<9000 && media.length===1 && media[0].startsWith("m=application ") &&
+    media[0].includes("webrtc-datachannel");
+}
+class Direct {
+  score = new Comparison();
+  pending = new Map();
+  sequence = 0;
+  constructor(other,owner) {
+    this.other=other;
+    this.owner=owner;
+    this.caller=owner.no<other;
+    this.deadline = setTimeout(()=>this.end(),18000);
+    try {
+      const servers = owner.local ? [] : [{urls:"stun:stun.cloudflare.com:3478"}];
+      const pc = this.pc = new RTCPeerConnection({iceServers:servers});
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState==="failed" || pc.connectionState==="closed") this.end();
+        if (pc.connectionState==="disconnected") this.score.faster=false;
+      };
+      pc.ondatachannel = e => {
+        if (this.caller || this.pipe || e.channel.label!=="walk") return e.channel.close();
+        this.channel(e.channel);
+      };
+      if (this.caller) {
+        this.channel(pc.createDataChannel("walk",{ordered:false,maxRetransmits:0}));
+        this.describe("offer").catch(()=>this.end());
+      }
+    } catch { this.end(); }
+  }
+  tell(kind,data) {
+    if (!this.closed) this.owner.relay([this.other,kind,data]);
+  }
+  async describe(type) {
+    const pc=this.pc;
+    await pc.setLocalDescription(type==="offer" ? await pc.createOffer() : await pc.createAnswer());
+    if (pc.iceGatheringState!=="complete") await new Promise(done=>{
+      const timeout = setTimeout(done,3200);
+      pc.onicegatheringstatechange = () => {
+        if (pc.iceGatheringState==="complete") { clearTimeout(timeout); done(); }
+      };
+    });
+    if (this.closed) return;
+    const sdp=pc.localDescription.sdp;
+    if (!validOffer(sdp)) return this.end();
+    this.tell(type,btoa(sdp));
+  }
+  async hear(kind,data) {
+    if (this.closed) return;
+    if (kind==="ping") return this.tell("pong",data);
+    if (kind==="pong") return this.reply(data,"relay");
+    if (this.described || kind!==(this.caller ? "answer" : "offer")) return;
+    this.described=true;
+    const sdp=atob(data);
+    if (!validOffer(sdp)) return this.end();
+    await this.pc.setRemoteDescription({type:kind,sdp});
+    if (!this.caller && !this.closed) await this.describe("answer");
+  }
+  channel(pipe) {
+    this.pipe=pipe;
+    pipe.binaryType="arraybuffer";
+    pipe.onclose=pipe.onerror=()=>this.end();
+    pipe.onopen=()=>{
+      clearTimeout(this.deadline);
+      if (!this.sequence && !this.closed) this.probe();
+    };
+    if (pipe.readyState==="open") pipe.onopen();
+    pipe.onmessage=({data})=>{
+      if (this.closed || !this.owner.allowed) return;
+      if (typeof data==="string") {
+        if (!/^[?!]\d{1,9}$/.test(data)) return;
+        if (data[0]==="?") this.send("!"+data.slice(1));
+        else this.reply(data.slice(1),"direct");
+      } else if (this.score.faster) {
+        const pose=readPicture(data);
+        if (pose) this.owner.draw(this.other,pose);
+      }
+    };
+  }
+  send(data) {
+    if (!this.closed && this.pipe?.readyState==="open" && this.pipe.bufferedAmount<4096) {
+      try { this.pipe.send(data); } catch { this.end(); }
+    }
+  }
+  probe() {
+    if (this.closed) return;
+    const id=String(++this.sequence);
+    const expire=setTimeout(()=>this.finish(id),2600);
+    this.pending.set(id,{start:performance.now(),expire});
+    this.tell("ping",id);
+    this.send("?"+id);
+    this.timer=setTimeout(()=>this.probe(),this.sequence<4 ? 1200 : 10000);
+  }
+  reply(id,path) {
+    const sample=this.pending.get(id);
+    if (!sample || sample[path]!==undefined) return;
+    sample[path]=performance.now()-sample.start;
+    if (sample.relay!==undefined && sample.direct!==undefined) this.finish(id);
+  }
+  finish(id) {
+    const p=this.pending.get(id);
+    if (!p) return;
+    clearTimeout(p.expire);
+    this.pending.delete(id);
+    this.score.record(p.relay??Infinity,p.direct??Infinity);
+    this.owner.refresh();
+  }
+  end() {
+    if (this.closed) return;
+    this.closed=true;
+    this.score.faster=false;
+    clearTimeout(this.deadline);
+    clearTimeout(this.timer);
+    for (const p of this.pending.values()) clearTimeout(p.expire);
+    this.pending.clear();
+    this.pipe?.close();
+    this.pc?.close();
+    this.owner.refresh();
+  }
+  description() {
+    if (this.closed) return "Server in use · Direct line unavailable";
+    const s=this.score;
+    if (s.pairs.length<3) return "Server in use · Comparing routes…";
+    return (s.faster ? "Direct motion" : "Server in use")+" · server "+prettyRTT(s.relay)+" · direct "+prettyRTT(s.direct);
+  }
+}
+
+// The caller sets invited only for a private game socket. Consent ends when
+// this socket closes. A new connection cannot inherit a previous choice.
+export class Routes {
+  people=new Set();
+  guests=new Map();
+  views=new Map();
+  no=0;
+  joined=false;
+  allowed=false;
+  constructor(ws,invited,local,refresh) {
+    Object.assign(this,{ws,invited,local,refresh});
+    ws.binaryType="arraybuffer";
+    ws.addEventListener("message",event=>{
+      const data=event.data;
+      if (typeof data==="string" && data.startsWith("peer\t")) event.stopImmediatePropagation();
+      if (!this.closed) this.message(data);
+    });
+    ws.addEventListener("close",()=>this.stop());
+    this.began=performance.now();
+    this.tick=setInterval(()=>this.pulse(),2000);
+  }
+  pulse() {
+    const now=performance.now();
+    // A stalled TCP connection can still claim to be open. Leave enough
+    // time to recover before a short private write history expires.
+    if ((!this.joined && now-this.began>40000) || (this.waiting && now-this.waiting>11500)) {
+      this.stop();
+      this.ws.close(4001,"retry");
+      return this.ws.beamsTimeout?.();
+    }
+    if (this.joined && this.ws.readyState===WebSocket.OPEN && !this.waiting && now-(this.last??0)>5000) {
+      this.last=this.waiting=now;
+      this.ws.send("time");
+    }
+  }
+  relay(args) {
+    if (this.invited && this.allowed && this.joined && this.ws.readyState===WebSocket.OPEN)
+      this.ws.send(["peer",...args].join("\t"));
+  }
+  choose(yes) {
+    if (yes) {
+      if (!this.joined || !this.invited || this.closed || this.allowed || !globalThis.RTCPeerConnection) return;
+      this.allowed=true;
+      this.relay(["in"]);
+    } else {
+      if (this.allowed) this.relay(["out"]);
+      this.allowed=false;
+      this.sync([]);
+    }
+    this.refresh();
+  }
+  sync(ids) {
+    for (const [no,guest] of this.guests) if (!ids.includes(no) || !this.people.has(no)) {
+      this.guests.delete(no);
+      guest.end();
+    }
+    if (!this.allowed) return;
+    for (const no of ids) if (this.people.has(no) && !this.guests.has(no))
+      this.guests.set(no,new Direct(no,this));
+    this.refresh();
+  }
+  draw(no,pose) {
+    if (!this.people.has(no)) return;
+    let view=this.views.get(no);
+    if (!view) this.views.set(no,view=new Visitor());
+    view.put(pose,performance.now());
+  }
+  message(data) {
+    if (typeof data!=="string") {
+      const raw=new Uint8Array(data), pose=readMotion(raw,true);
+      if (pose) this.draw(raw[1]+raw[2]*256,pose);
+      return;
+    }
+    const [kind,number,value,param]=data.split("\t");
+    if (kind==="you" || kind==="back") this.no=+number;
+    if (kind==="people") {
+      const list=data.split("\t");
+      this.people=new Set(list.filter((v,i)=>i>=2 && i%2===0).map(Number));
+      this.people.delete(this.no);
+      this.sync([...this.guests.keys()]);
+      for (const no of this.views.keys()) if (!this.people.has(no)) this.views.delete(no);
+    }
+    if (kind==="go" || kind==="caught") {
+      this.joined=true;
+      this.last=-10000;
+      this.pulse();
+      this.refresh();
+    }
+    if (kind==="time" && this.waiting) {
+      this.rtt=performance.now()-this.waiting;
+      this.waiting=0;
+      this.refresh();
+    }
+    if (kind!=="peer" || !this.allowed || !this.invited) return;
+    if (number==="list") this.sync(value.split(",").map(Number));
+    else {
+      const guest=this.guests.get(+number);
+      guest?.hear(value,param).catch(()=>guest.end());
+    }
+  }
+  send(bytes) {
+    const motion=readMotion(bytes,false);
+    if (!motion?.point) return this.ws.send(bytes);
+    const stamp = Math.round(performance.now())>>>0;
+    this.ws.send(timestamp(bytes,stamp));
+    if (this.allowed) {
+      for (const guest of this.guests.values()) if (guest.score.faster) guest.send(picture(motion.point,stamp));
+    }
+  }
+  stop() {
+    if (this.closed) return;
+    this.closed=true;
+    this.joined=false;
+    clearInterval(this.tick);
+    this.choose(false);
+    this.views.clear();
+  }
+}
+export function installLine($,copy,routes) {
+  let active;
+  const modal=$("connection");
+  $("checkLink").href = "./line/"+(routes.here && routes.world ? "?at="+new URL(location.href).searchParams.get("at") : "");
+  const allowed = () => active?.joined && active.invited;
+  const results = () => [...(active?.guests.values() || [])].map(p=>p.description());
+  function refresh() {
+    if (!modal.open) return;
+    $("roundTrip").textContent = active?.joined ?
+      (active.rtt==null ? "Measuring the game server…" : "Round trip to the game server · "+prettyRTT(active.rtt)) :
+      "Test the route to the game server without entering a world.";
+    $("privateOnly").hidden=!allowed();
+    const on=active?.allowed;
+    $("direct").textContent=on ? "Stop sharing" : "Allow direct movement";
+    $("direct").disabled=!globalThis.RTCPeerConnection;
+    const lines=results();
+    $("connections").textContent=on ? lines.join("\n") || "Waiting for a friend to allow it too." :
+      globalThis.RTCPeerConnection ? "Off · Movement goes through the server." : "WebRTC isn’t available in this browser.";
+    $("copyRoutes").hidden=!on || !lines.length;
+  }
+  $("lineButton").onclick=()=>{
+    modal.showModal();
+    refresh();
+  };
+  $("endLine").onclick=()=>modal.close();
+  $("direct").onclick=()=>{
+    if (allowed()) active.choose(!active.allowed);
+  };
+  $("copyRoutes").onclick=()=>copy(["Beams & Boulders · private motion comparison",...results()].join("\n"),$("copyRoutes"));
+  const write=(ws,bytes)=>active?.ws===ws && !active.closed ? active.send(bytes) : ws.send(bytes);
+  globalThis.beamsData=(wire,bytes)=>wire.binary ? wire.binary(bytes) : write(wire,bytes);
+  globalThis.beamsView=(no,pose)=>active?.views.get(no)?.show(pose,performance.now()) || false;
+  return {
+    write,
+    watch(ws,invited) {
+      active?.stop();
+      active=new Routes(ws,invited,routes.here,refresh);
+    },
+    stop() {
+      active?.stop();
+      active=null;
+      if (modal.open) modal.close();
+    },
+  };
+}
+
+// The game continues through brief private line failures. Keep only durable
+// writes awaiting confirmation. Never queue timed movement or save a key.
+// If the worker cannot account for every intervening write, start from its
+// current snapshot instead of guessing or mixing two worlds.
+export class GameChannel {
+  pending = [];
+  bytes = 0;
+  cursor = 0;
+  tries = 0;
+  constructor(ws,room,connect,write,notice) {
+    Object.assign(this,{room,connect,write,notice});
+    this.attach(ws);
+  }
+  get readyState() {
+    if (this.ended) return WebSocket.CLOSED;
+    return this.offline || this.live ? WebSocket.OPEN : this.ws.readyState;
+  }
+  clear() {
+    clearTimeout(this.timeout);
+    const ws=this.ws;
+    ws.onopen=ws.onclose=ws.onmessage=ws.beamsTimeout=null;
+  }
+  close() {
+    this.clear();
+    clearTimeout(this.next);
+    clearTimeout(this.limit);
+    this.ended=true;
+    this.ws.close();
+  }
+  attach(ws) {
+    this.ws=ws;
+    ws.binaryType="arraybuffer";
+    ws.onopen=()=>{
+      if (this.offline) this.greet();
+      else this.onopen?.();
+    };
+    ws.onmessage=event=>this.input(event);
+    ws.onclose=e=>this.cut(e);
+    ws.beamsTimeout=()=>this.cut({code:4001});
+    if (this.offline) this.timeout=setTimeout(()=>this.cut({code:4001}),8500);
+  }
+  greet() {
+    const r=this.room;
+    if (this.ws.protocol!=="beams."+r.id) return this.fallback();
+    const fields=[this.hello,r.invite,r.visitor,r.owner,"hold"];
+    if (this.offline) fields.push(this.ticket,this.cursor);
+    this.ws.send(fields.join("\t"));
+  }
+  send(text) {
+    if (text.startsWith("hello\t")) { this.hello=text; return this.greet(); }
+    if (!this.offline && !this.ended && this.ws.readyState===WebSocket.OPEN) this.ws.send(text);
+  }
+  binary(bytes) {
+    if (this.ended) return;
+    if (this.ticket && bytes[0]===1) {
+      if (this.pending.length>=180 || this.bytes+bytes.length>1_000_000) {
+        if (this.offline) return this.fallback();
+        this.ticket=undefined;
+        this.pending=[];
+        this.bytes=0;
+      } else {
+        this.pending.push(bytes.slice()); // the game lent us its memory
+        this.bytes+=bytes.length;
+      }
+    }
+    if (this.offline || this.ws.readyState!==WebSocket.OPEN) return;
+    this.write(this.ws,bytes);
+  }
+  input(event) {
+    const data=event.data;
+    if (typeof data==="string") {
+      const [kind,a,b,c]=data.split("\t");
+      if (kind==="carry" && !this.offline) {
+        this.ticket=a;
+        this.cursor=+b;
+        return;
+      }
+      if (kind==="go") this.live=true;
+      if (kind==="back" && this.offline) {
+        if (this.cursor!==+c || +a!==this.no) return this.fallback();
+        this.ticket=b;
+        this.confirmed=true;
+        return;
+      }
+      if (kind==="you") {
+        if (this.offline) return this.fallback();
+        this.no=+a;
+      }
+      if (kind==="restart") return this.fallback();
+      if (kind==="caught") {
+        if (!this.offline || !this.confirmed) return this.fallback();
+        clearTimeout(this.timeout);
+        clearTimeout(this.limit);
+        this.offline=false;
+        this.tries=0;
+        // Lost acknowledgements have already removed any committed writes.
+        for (const change of this.pending) this.write(this.ws,change);
+        this.notice("back");
+        return;
+      }
+      if (["old","size","removed","denied","full","budget","shelves","wrongplace","replaced"].includes(kind)) this.refused=true;
+    } else if (this.ticket) {
+      const kind=new Uint8Array(data)[0];
+      if (this.offline && !this.confirmed) return this.fallback();
+      if (kind===1 || kind===3) this.cursor++;
+      if (kind===3) {
+        const first=this.pending.shift();
+        if (!first) return this.fallback();
+        this.bytes-=first.length;
+      }
+    }
+    this.onmessage?.(event);
+  }
+  fallback() {
+    if (this.ended) return;
+    if (this.live && !this.refused) this.notice("reload",this.pending.length);
+    this.close();
+    this.onclose?.();
+  }
+  cut(event) {
+    if (this.ended) return;
+    if (!this.live || !this.ticket || this.refused || [4000,4002,4003,4004,4008,1007,1009].includes(event.code))
+      return this.fallback();
+    this.clear();
+    this.ws.close();
+    if (!this.offline) {
+      this.offline=true;
+      this.limit=setTimeout(()=>this.fallback(),40000);
+      this.notice("lost");
+    }
+    this.confirmed=false;
+    const delay=[350,700,1500,2500][Math.min(3,this.tries++)];
+    this.next=setTimeout(()=>{
+      if (this.ended) return;
+      try { this.attach(this.connect()); }
+      catch { this.fallback(); }
+    },delay);
+  }
 }
 
 let friends;
