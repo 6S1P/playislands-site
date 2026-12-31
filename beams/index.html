@@ -33,6 +33,13 @@
   #tools{position:fixed;bottom:15px;right:18px;display:flex;align-items:center;gap:8px}
   #tools button,#tools span{background:var(--paper);color:var(--ink);box-shadow:0 2px 5px #1233;font-size:14px;border-radius:10px;padding:7px 12px}
   #tools span{font-variant-numeric:tabular-nums}
+  #update,#island{position:fixed;left:16px;max-width:min(92vw,560px);box-shadow:0 3px 16px #1235;padding:9px 14px;font-size:14px}
+  #update{bottom:16px;background:#174c49}
+  #update:disabled{opacity:1;cursor:default}
+  #island{bottom:66px;background:var(--paper);color:var(--ink)}
+  [data-stands=plays] #update{top:14px;bottom:auto}
+  [data-stands=plays] #island{top:62px;bottom:auto}
+  @media(max-width:680px){#update{bottom:70px}#island{bottom:124px}}
   [data-stands] #wait,[data-stands=plays] #tools{display:none}
   dialog{border:0;border-radius:18px;color:var(--ink);background:var(--paper);max-width:min(460px,94vw);padding:26px}
   dialog::backdrop{background:#092d3980}
@@ -111,6 +118,8 @@
   <noscript>Turn on JavaScript to play.</noscript>
 </section>
 </main>
+<button id="island" aria-live="polite" hidden></button>
+<button id="update" aria-live="polite" hidden></button>
 <div id="tools"><span id="version"></span><button id="report">Copy report</button></div>
 <dialog id="manual"><p>Copy the selected text</p><textarea rows="9" cols="38" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
 <dialog id="visit" class="sheet" aria-labelledby="visitTitle">
@@ -142,14 +151,14 @@
 </dialog>
 <button id="grab" hidden>Click to move</button>
 <script type="module">
-const build = {"version":"554668a2725d","pin":"9cae985095140a8248e3ec1b18c321f0f7e69b0b","paint":"2246f31a3e0c0fd0","bytes":34336887,"js":["8c03e6095ccaaeb20f11c6f46df7c27d1a1c8e67514c8f02a3b49843741ef5dc",18706],"decoder":["86b42d2fd383354ccef9c30e6e85144ab2cf8657aed1d69daf8b6643d6a83a90",102644],"brotli":[["401aa5ff347c50ba1e805cdcbbae6a73d77c6237d38b0ac435d3b7d674be7382",920822],["f42925f810f9b0c5609d1955bfc59b1e7d2b7ed7ea9a2e02129da2466dcad528",885219],["13309eb4b77b50a924f961c11e00839159328e486a889a152272b7f4dc689ec1",1144952],["bfa1665d6101d9a392deaf225bffd2ff4bd2f06fef430119b3208a1b14007379",1018418],["c4ba9b89ecdb9cb1cea826fa53445ed3db586393b53f7569067dcc9762a3003e",632245],["c450e374cf2099b7160b286d3e5bed8fce1a3247ae901f87878ca2ea72f38b19",708916],["b977501c18fd4ca8c8f63ef7a34e1c5d49cf9de5c39368ee7ddbdebd526ceabc",471890]],"scene":["dbea5580860a88577427ac6a33b95357d5bd076c8a1c66ebd4b83fe6321ed4cf",33067]};
+const build = {"version":"0a9fc71d4dfd","pin":"25aed7d5620258279d5ce01b453881ab2df2ff02","paint":"2246f31a3e0c0fd0","bytes":34336970,"js":["8c03e6095ccaaeb20f11c6f46df7c27d1a1c8e67514c8f02a3b49843741ef5dc",18706],"decoder":["86b42d2fd383354ccef9c30e6e85144ab2cf8657aed1d69daf8b6643d6a83a90",102644],"brotli":[["4ba6601eb4360ffefaa082fe33c5ad8070dbdced9a88c243b56f9237f8a28af8",919682],["3e043df633b83f893d79cdee1b1979295380685a346937761a7df1e51735bd57",885644],["e771747d7ec4c6909e630cf3778838c102d130fd71ec783b659ab2cf566f67bd",1145690],["ca3151dc0cf3d44b70cf9cab1b43ecec80d3f449f0884f14df587029f817e474",1019026],["c4ba9b89ecdb9cb1cea826fa53445ed3db586393b53f7569067dcc9762a3003e",632245],["5a27d866b9b6dbebe391ae7bc092b3bd783e7167e55a24ffb3d6eb9adcfb565f",708744],["b977501c18fd4ca8c8f63ef7a34e1c5d49cf9de5c39368ee7ddbdebd526ceabc",471890]],"scene":["dbea5580860a88577427ac6a33b95357d5bd076c8a1c66ebd4b83fe6321ed4cf",33067],"protocol":2,"land":"104b31ea-cf431271-8caf34ad-3222b766"};
 // Inlined by make.mjs so that a repeat visit needs just the page.
 export function compression() {
   try { new DecompressionStream("brotli"); return "brotli"; }
   catch { return "gzip"; }
 }
 export function sources(pin, base) {
-  const places = [new URL("pieces/", base).href];
+  const places = [new URL("/beams/pieces/", base).href];
   if (/^[0-9a-f]{40}$/.test(pin)) {
     for (const host of ["cdn", "gcore"]) places.push(`https://${host}.jsdelivr.net/gh/6S1P/playislands-site@${pin}/beams/pieces/`);
   }
@@ -572,15 +581,22 @@ export function cleanName(s) {
 export function roomRoutes(url) {
   const here = ["localhost","127.0.0.1"].includes(url.hostname);
   const test = here && url.searchParams.get("at");
-  const base = test && /^ws:\/\/127\.0\.0\.1:\d+\/world$/.test(test) ? test.slice(0,-6) :
+  const host = test && /^ws:\/\/127\.0\.0\.1:\d+\/world$/.test(test) ? test.slice(0,-6) :
     here ? null : "wss://beams-api.playislands.net";
-  return {ws:base && base+"/friends", http:base && base.replace(/^ws/,"http"), here};
+  const trial = /^\/beams\/next(?:\/|$)/.test(url.pathname);
+  const base = host && host + (trial ? "/next" : "");
+  return {ws:base && base+"/friends", world:base && base+"/world", http:base && base.replace(/^ws/,"http"), here, trial};
 }
 
-export function installFriends($, copy) {
+export function placeKey(id, land) {
+  const key = id ? "place-"+id : "shared";
+  return !land || land === "104b31ea-cf431271-8caf34ad-3222b766" ? key : key+"-"+land;
+}
+
+export function installFriends($, copy, build, updates) {
   const page = new URL(location.href), routes = roomRoutes(page);
   const body = document.body, crew = $("crew"), input = $("nickname");
-  const prefix = "beams-";
+  const prefix = routes.trial ? "beams-next-" : "beams-";
   const load = key => { try { return localStorage.getItem(prefix+key) || ""; } catch { return ""; } };
   function save(key,value) {
     try {
@@ -610,7 +626,7 @@ export function installFriends($, copy) {
     save("visitor-"+room.id,visitor);
     return {...room, visitor, owner:room.owner || load("owner-"+room.id)};
   };
-  const place = () => current?.id ? "place-"+current.id : "shared";
+  const place = () => placeKey(current?.id,build.land);
   globalThis.beamsReadSelf = () => load(place());
   globalThis.beamsKeepSelf = text => { if (text !== load(place())) save(place(),text); };
 
@@ -629,11 +645,32 @@ export function installFriends($, copy) {
     $("stopJoin").hidden = !joining;
     crew.hidden = playing && !current?.id && !joining;
   }
+  let island, until;
+  function listen(ws) {
+    island = null;
+    ws.addEventListener("message",({data}) => {
+      if (data === "land\tfresh" || data === "land\treturned") island = data.slice(5);
+    });
+    return ws;
+  }
+  function explainIsland() {
+    const key = "island-"+(current?.id || "west"), state = build.land+"-"+island;
+    if (!island || load(key) === state) return;
+    save(key,state);
+    const bar = $("island");
+    bar.textContent = island === "fresh" ?
+      "This island grew differently. Your world starts fresh and its old copy is safe." :
+      "This island is back. Your earlier buildings are here again.";
+    bar.hidden = false;
+    clearTimeout(until);
+    bar.onclick = () => { bar.hidden = true; };
+    until = setTimeout(bar.onclick,20000);
+  }
   function connect() {
     if (!current?.id || !routes.ws) throw Error("Private worlds need a server");
     const ws = new WebSocket(routes.ws,"beams."+current.id);
     sockets.set(ws,current);
-    return ws;
+    return listen(ws);
   }
   function prepare() {
     preparing = true;
@@ -641,8 +678,9 @@ export function installFriends($, copy) {
       try { warm = connect(); } catch { /* The game's retry handles this. */ }
     }
   }
-  globalThis.beamsSocket = at => {
-    if (!current?.id) return new WebSocket(at);
+  globalThis.beamsSocket = () => {
+    if (!routes.world) throw Error("A loopback world is required");
+    if (!current?.id) return listen(new WebSocket(routes.world));
     const ws = warm;
     warm = null;
     return ws && ws.readyState <= 1 && sockets.get(ws) === current ? ws : connect();
@@ -668,6 +706,8 @@ export function installFriends($, copy) {
     if (preparing) prepare();
   }
   function forget(clear = true) {
+    updates.cancel();
+    $("island").hidden = true;
     if (clear) save("last","");
     if (warm) warm.close();
     current = warm = null;
@@ -699,7 +739,8 @@ export function installFriends($, copy) {
     full:["All 8 places are taken","Try the link again when someone leaves."],
     size:["The world is full","Your last change didn’t fit. Ask the owner to restore a smaller copy."],
     budget:["Today’s play limit is reached","Try again after midnight UTC. Saved changes are still there."],
-    old:["The world has changed","Open the newest version to join."],
+    wrongplace:["That link belongs to another version","Use the full link your friend copied, including its address."],
+    shelves:["This world’s archive is full","Your old islands are safe. Tell the game maker so they can make space."],
   };
   globalThis.beamsNotice = (event,name) => {
     if (event === "joining") {
@@ -717,21 +758,32 @@ export function installFriends($, copy) {
       address(hash);
       show(current?.id ? "Private world" : "");
       body.dataset.world = current?.id ? "friends" : "west";
+      explainIsland();
+    } else if (event === "old") {
+      // On an incompatible handshake, keep the invitation just accepted by
+      // the server. Only the first join may follow the new version directly.
+      const firstJoin = !playing, hash = current?.id ? fragment(current) : "";
+      $("manage").close();
+      save("name",cleanName(name));
+      save("last",hash || "west");
+      address(hash);
+      delete body.dataset.world;
+      playing = false;
+      joining = true;
+      show("This world needs an update");
+      updates.needed(firstJoin);
     } else if (event === "left") {
       delete body.dataset.world;
       forget();
     } else if (event === "retry") {
       if (!playing) show("Reconnecting…");
     } else if (Object.hasOwn(reasons,event)) {
-      const retry = current, old = location.hash;
+      const retry = current;
       $("manage").close();
       delete body.dataset.world;
       forget(!retry?.id || load("last") === fragment(retry));
       let button, fn;
-      if (event === "old") {
-        button = "Reload";
-        fn = () => { address(old); location.reload(); };
-      } else if (retry && event === "full") {
+      if (retry && event === "full") {
         button = "Join again";
         fn = () => { $("notice").close(); visit(retry); };
       } else if (event === "denied" && retry?.owner) {
@@ -935,10 +987,148 @@ export function installFriends($, copy) {
   }};
 }
 
+// Read only the manifest from a newer page. It must come from this same
+// address. Nothing downloaded by the background check is ever executed here.
+const releaseID = id => typeof id === "string" && /^[0-9a-f]{12}$/.test(id);
+export function nextBuild(html, release) {
+  const text = html.match(/^const build = (.+);$/m)?.[1];
+  if (!text || text.length > 16384) throw Error("Missing release information");
+  const m = JSON.parse(text);
+  if (!releaseID(m.version) || m.version !== release.version ||
+    !Number.isSafeInteger(m.protocol) || m.protocol < 1 || m.protocol !== release.protocol ||
+    !/^[0-9a-f]{8}(?:-[0-9a-f]{8}){3}$/.test(m.land) || m.land !== release.land ||
+    !/^(?:[a-f0-9]{40})?$/.test(m.pin) ||
+    !Array.isArray(m.brotli) || m.brotli.length < 1 || m.brotli.length > 64)
+    throw Error("The release and the page differ");
+  let total = 0;
+  for (const part of [m.js,m.decoder,m.scene,...m.brotli]) {
+    if (!Array.isArray(part) || part.length !== 2 || !/^[0-9a-f]{64}$/.test(part[0]) ||
+      !Number.isSafeInteger(part[1]) || part[1] < 1 || (total += part[1]) > 7_000_000)
+      throw Error("Invalid release piece");
+  }
+  return m;
+}
+export function updateURL(href, version, navigate = false) {
+  if (!releaseID(version)) throw Error("Unknown release");
+  const next = new URL(navigate ? href : "./",href);
+  next.searchParams.set("v",version);
+  return next;
+}
+
+export function installUpdates($, current, download) {
+  const button = $("update"), key = "beams-update:" + new URL(".",location.href).pathname;
+  let started = 0, checking, ready, switching = false, required = false, auto = false, target, cached;
+  const active = () => document.body.dataset.stands === "plays";
+  function open(version) {
+    if (switching || !releaseID(version) || version === current.version) return;
+    switching = true;
+    location.replace(updateURL(location.href, version, true).href);
+  }
+  function begin() {
+    // Avoid both stale caches and loops during a rolling site publication.
+    const here = new URL(location.href);
+    if (here.searchParams.has("v")) {
+      here.searchParams.delete("v");
+      history.replaceState(null,"",here);
+    } else {
+      try {
+        const last = JSON.parse(localStorage.getItem(key));
+        if (last?.from === current.version) open(last.to);
+      } catch { /* Local storage may be off. */ }
+    }
+    return switching;
+  }
+  function line(text, click) {
+    button.textContent = text;
+    button.hidden = !text;
+    button.disabled = !click;
+    button.onclick = click || null;
+  }
+  function offer() {
+    if (auto && required && !active()) return open(ready);
+    const act = active() && document.pointerLockElement ? "Esc, then click to switch" : "Click to switch";
+    line("Version " + ready + (cached ? " ready" : " available") + " · " + act, () => open(ready));
+  }
+  async function get(url, limit) {
+    const r = await fetch(url, {cache:"no-store", credentials:"omit", redirect:"error",
+      referrerPolicy:"no-referrer", signal:AbortSignal.timeout(18000), priority:"low"});
+    if (!r.ok || +r.headers.get("content-length") > limit) throw Error("Release unavailable");
+    const data = await r.text();
+    if (data.length > limit) throw Error("Release too large");
+    return data;
+  }
+  function retry() {
+    line(required ? "Waiting for the game update · Check now" : "Couldn’t load the update · Try again", check);
+  }
+  async function look() {
+    started = Date.now();
+    const url = new URL("./release.json",location.href);
+    url.searchParams.set("at",String(Math.floor(started / 60000)));
+    const release = JSON.parse(await get(url,1024));
+    if (!releaseID(release.version)) throw Error("Unknown release");
+    if (release.version === current.version) {
+      ready = target = null;
+      try {
+        if (JSON.parse(localStorage.getItem(key))?.from === current.version) localStorage.removeItem(key);
+      } catch {}
+      if (required) retry();
+      else line("");
+      return;
+    }
+    if (ready === release.version) return offer();
+    ready = null;
+    target = release.version;
+    line("Preparing version " + target + "…");
+    const m = nextBuild(await get(updateURL(location.href,target),512000),release);
+    try { localStorage.setItem(key,JSON.stringify({from:current.version,to:target})); } catch {}
+    let progress = -1;
+    const {stats} = await download(m, s => {
+      const percent = Math.min(99, Math.floor(100 * s.done / s.total));
+      if (percent === progress) return;
+      progress = percent;
+      line("Loading version " + target + " · " + percent + "%");
+    }, { request:(url,options) => fetch(url,{...options,priority:"low"}) });
+    cached = stats.cache;
+    ready = target;
+    offer();
+  }
+  function check() {
+    if (switching || checking) return;
+    checking = look().catch(() => {
+      if (ready) offer();
+      else if (required || target) retry();
+    }).finally(() => { checking = null; });
+    return checking;
+  }
+  function watch() {
+    const visit = () => {
+      if (!document.hidden && Date.now() - started >= (required ? 10000 : 55000)) check();
+    };
+    started ||= Date.now();
+    setInterval(visit,10000);
+    document.addEventListener("visibilitychange",visit);
+    document.addEventListener("pointerlockchange",() => { if (ready) offer(); });
+  }
+  return {
+    begin, watch, switching:() => switching,
+    needed(firstJoin) {
+      required = true;
+      auto = firstJoin;
+      if (!ready) line("Checking for the version your friends have…");
+      check();
+    },
+    cancel() {
+      auto = required = false;
+      if (!ready && !target) line("");
+    },
+  };
+}
+
 let friends;
 const $ = id => document.getElementById(id);
 const body = document.body, mb = n => (n / 1e6).toFixed(2);
-$("version").textContent = build.version;
+const updates = installUpdates($,build,download);
+$("version").textContent = (roomRoutes(new URL(location.href)).trial ? "Preview · " : "") + build.version;
 let record = {}, gpu = "unavailable", stage = "Checking this browser", error = "", stageStart = clock(), lastMove = 0, lastDone = 0;
 function say(s) {
   if (s !== stage) stageStart = clock();
@@ -1017,7 +1207,7 @@ function reportText() {
 }
 $("report").onclick = () => copy(reportText(), $("report"));
 addEventListener("contextmenu", e => e.preventDefault());
-addEventListener("beforeunload", e => { if (body.dataset.stands === "plays") e.preventDefault(); });
+addEventListener("beforeunload", e => { if (!updates.switching() && body.dataset.stands === "plays") e.preventDefault(); });
 const started = new MutationObserver(() => {
   if (body.dataset.failed) return;
   if (!body.dataset.stands) {
@@ -1028,6 +1218,7 @@ const started = new MutationObserver(() => {
   globalThis.beamsRelease?.();
   clearInterval(heartbeat);
   say("Playing");
+  updates.watch();
 });
 started.observe(body, { attributes: true, attributeFilter: ["data-stands","data-phase"] });
 const runtime = () => {
@@ -1048,7 +1239,7 @@ async function paintings() {
   globalThis.beamsKeepPixels = () => {};
   if (!build.paint) return;
   const cache = await caches.open("beams-paint-v1");
-  const key = name => new URL("./pieces/local-" + name, location.href).href;
+  const key = name => new URL("/beams/pieces/local-" + name, location.href).href;
   globalThis.beamsKeepPixels = (name, data) => {
     if (name !== "grain" && name !== "sky0") return;
     const own = data.slice(); // wasm-bindgen lends this memory only until return.
@@ -1073,7 +1264,7 @@ async function boot() {
   } catch {
     return fail("This browser can’t draw the game.", "Use current Chrome, Edge or Safari 26 or later on a computer with WebGPU and graphics acceleration turned on.");
   }
-  friends = installFriends($,copy);
+  friends = installFriends($,copy,build,updates);
   const art = waitFor(paintings(), 1500, "storage").catch(() => {});
   try { await play(build, show, say, art); }
   catch (e) {
@@ -1083,7 +1274,7 @@ async function boot() {
       record.cache ? "Check your connection and try again. Saved pieces will be reused." : "Check your connection and try again.");
   }
 }
-boot();
+if (!updates.begin()) boot();
 </script>
 </body>
 </html>
