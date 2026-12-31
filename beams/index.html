@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Beams and boulders</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc7dc; }
+  #room { position: fixed; inset: 0; }
+  canvas { display: block; outline: none; }
+  #wait {
+    position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px;
+    color: #17333d; font: 600 17px/1.45 "Segoe UI", system-ui, sans-serif; text-align: center;
+    background: linear-gradient(#7fbfda, #cfe9ea 62%, #f3ead0); transition: opacity .5s;
+  }
+  #wait h1 { margin: 0; font-size: 34px; font-weight: 600; }
+  #wait p { margin: 0; max-width: 30em; opacity: .85; }
+  #bar { width: min(340px, 70vw); height: 12px; border-radius: 6px; background: #17333d26; overflow: hidden; }
+  #bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: #1f7a6b; }
+  [data-stands] #wait { opacity: 0; pointer-events: none; }
+</style>
+<body>
+<div id="room"><canvas id="game"></canvas></div>
+<div id="wait">
+  <h1>Beams and boulders</h1>
+  <div id="bar"><i></i></div>
+  <p id="says">Loading</p>
+</div>
+<script type="module">
+  const says = (s) => (document.getElementById("says").textContent = s);
+  const bar = document.querySelector("#bar i");
+  const no = (s) => { document.getElementById("bar").remove(); says(s); };
+  addEventListener("contextmenu", (e) => e.preventDefault());
+  // Leaving the page by accident while one plays is annoying: Ctrl W, or back with the mouse.
+  addEventListener("beforeunload", (e) => document.body.dataset.stands === "plays" && e.preventDefault());
+  const V = "338873413c", SIZE = 11976085;
+  try {
+    if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches) {
+      no("This game needs a keyboard and a mouse. Please open it on a computer.");
+    } else if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
+      no("This browser can not draw the game. Please try a new Chrome, Edge or Safari.");
+    } else {
+      const [js, got] = await Promise.all([import(`./beams.js?${V}`), fetch(`./beams.wasm.gz?${V}`)]);
+      if (!got.ok) throw new Error(`${got.status}`);
+      let n = 0;
+      const seen = got.body.pipeThrough(new TransformStream({
+        transform(b, c) { n += b.length; bar.style.width = `${Math.min(100, (n / SIZE) * 100)}%`; c.enqueue(b); },
+        flush() { says("The island is growing"); },
+      }));
+      const wasm = new Response(seen.pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "application/wasm" } });
+      await js.default({ module_or_path: wasm });
+    }
+  } catch (e) {
+    // The game goes on in the background after its start; this is how it says so.
+    if (!String(e).includes("control flow")) {
+      console.error(e);
+      no("Something went wrong while loading. Please load the page again.");
+    }
+  }
+</script>
