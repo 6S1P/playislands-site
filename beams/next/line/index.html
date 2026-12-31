@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Connection check · Beams &amp; Boulders</title>
+<style>
+:root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#17333d;background:#e6f2ed}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;padding:clamp(16px,5vh,58px) 18px;background:linear-gradient(150deg,#e6f5f3,transparent 50%),linear-gradient(#c1e4ed,#f9f2df)}
+main{max-width:936px;margin:auto}
+header,footer,.row,.stats,.actions{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{align-items:flex-end}
+h1,h2,p,dl,dd,ol{margin:0}
+h1{font:700 clamp(32px,4vw,50px)/1.2 Georgia,serif;letter-spacing:-1.5px}
+h2{font-size:20px}
+.brand{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#186456;margin-bottom:16px}
+#time{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.clock{min-width:128px;text-align:right}
+.track{height:6px;border-radius:8px;overflow:hidden;background:#17333d1f;margin-top:7px}
+#progress{height:100%;background:#177767;transition:width .4s}
+#status{margin:8px 0 24px;color:#3d5f64}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+article{background:#fffef8;border:1px solid #fff;border-radius:20px;padding:clamp(14px,2.4vw,26px);box-shadow:0 3px 5px #0c3c4110,0 10px 32px #0c3c410a}
+article p,dt,.explain,footer p{color:#42626b;font-size:14px}
+.median{font-weight:650;font-size:34px;line-height:1.3;color:#105e52;min-height:45px;letter-spacing:-1px}
+#HTTPS .median{color:#355c92}
+.big{margin-top:15px}
+ol{padding:0;list-style:none;display:flex;align-items:flex-end;gap:3px;height:78px;margin:14px 0 18px;border-bottom:1px solid #ccdeda;background:linear-gradient(transparent 49%,#dbe6df 50%,transparent 51%)}
+li{height:6%;min-width:1px;flex:1;border-radius:4px 4px 0 0;background:#dbe6df}
+li.ok{background:#168878}
+#HTTPS li.ok{background:#507cb5}
+li.late,.late{background:#db8c14}
+li.lost,.lost-dot{background:#bd4b33}
+li.hidden{background:#a3b7b6}
+dd{font-weight:600;font-size:17px}
+.explain{max-width:78ch;margin-top:18px}
+i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:4px}
+footer{margin-top:24px;flex-wrap:wrap}
+footer p{max-width:430px}
+button{border:0;background:#176d61;color:white;padding:12px 20px;font-family:inherit;font-size:16px;font-weight:600;border-radius:12px;cursor:pointer}
+button:disabled{background:#48716c;cursor:wait}
+button:focus-visible{outline:3px solid #d6881c;outline-offset:3px}
+#again{color:#174444;background:#fffef8}
+textarea{width:100%;margin-top:12px;border:1px solid #8caaa6;padding:12px;border-radius:12px}
+@media(max-width:790px){.pair{grid-template-columns:1fr}.clock{min-width:75px}ol{height:56px}.stats{flex-wrap:wrap}}
+</style>
+<main>
+  <p class="brand"><svg viewBox="0 0 36 30" width="36" height="30" aria-hidden="true"><path fill="#197669" d="M17 1v17H3L17 1Zm3 4 10 13H20zM1 20h34l-6 6H7z"/><path fill="none" stroke="#165961" stroke-width="2" d="M4 29h26"/></svg>Beams &amp; Boulders</p>
+  <header><h1>How’s the connection?</h1><div class="clock"><span id="time">2:00</span><div class="track"><div id="progress" style="width:0"></div></div></div></header>
+  <p id="status" role="status">Keep this tab open for two minutes. Both routes go to a test server in the same region as west.</p>
+  <section class="pair">
+      <article id="Socket">
+      <div class="row"><h2>Game socket</h2><p><span id="opened">Connecting…</span></p></div>
+      <dl class="big"><dt>Median round trip</dt><dd class="median">—</dd></dl>
+      <ol aria-label="Round trips over two minutes"></ol>
+      <dl class="stats">
+        <div><dt>Variation</dt><dd class="variation">—</dd></div>
+        <div><dt>95th percentile</dt><dd class="slow">—</dd></div>
+        <div><dt>Stalls</dt><dd class="stalls">0 / 0</dd></div>
+        <div><dt>No reply</dt><dd class="lost">0</dd></div>
+      </dl>
+    </article>
+    <article id="HTTPS">
+      <div class="row"><h2>HTTPS</h2><p>One request per sample</p></div>
+      <dl class="big"><dt>Median round trip</dt><dd class="median">—</dd></dl>
+      <ol aria-label="Round trips over two minutes"></ol>
+      <dl class="stats">
+        <div><dt>Variation</dt><dd class="variation">—</dd></div>
+        <div><dt>95th percentile</dt><dd class="slow">—</dd></div>
+        <div><dt>Stalls</dt><dd class="stalls">0 / 0</dd></div>
+        <div><dt>No reply</dt><dd class="lost">0</dd></div>
+      </dl>
+    </article>
+  </section>
+  <p class="explain">Each bar is a round trip, sampled every 3 seconds. Variation shows the typical difference between consecutive replies. Stalls include <i class="late"></i> replies taking at least 1 second and <i class="lost-dot"></i> no reply within 3 seconds.</p>
+  <footer>
+    <p>The test sends only timing requests. Your report stays on this page until you share it.</p>
+    <div class="actions"><button id="again" hidden>Test again</button><button id="copy" disabled>Copy result</button></div>
+  </footer>
+  <textarea id="manual" aria-label="Report to copy" rows="8" readonly hidden></textarea>
+</main>
+<script type="module">
+// This page only sends a number to the echo socket or an empty HTTP GET.
+// It keeps the samples on the page. Reports have no player, machine or URL.
+const slots = 40, span = 120_000, every = span / slots;
+export function summary(values) {
+  const good = values.filter(Number.isFinite).sort((a,b)=>a-b);
+  const skipped = values.filter(v=>v==="hidden").length;
+  const lost = values.filter(v=>v===null).length;
+  const jitter = [];
+  for (let i=1;i<values.length;i++) if (Number.isFinite(values[i-1]) && Number.isFinite(values[i]))
+    jitter.push(Math.abs(values[i]-values[i-1]));
+  jitter.sort((a,b)=>a-b);
+  const quant = (list,f) => list.length ? Math.round(list[Math.ceil(list.length*f)-1]) : null;
+  return {count:good.length+lost,median:quant(good,.5),slow:quant(good,.95),variation:quant(jitter,.5),
+    stalls:lost+good.filter(v=>v>=1000).length,lost,skipped};
+}
+const ms = n => n == null ? "—" : Math.round(n) + " ms";
+export function report({values,connected,hidden,seconds}) {
+  const lines = ["Beams & Boulders · West test · "+seconds+" s","Socket opened in "+ms(connected)];
+  for (const channel of ["Socket","HTTPS"]) {
+    const v = summary(values[channel]);
+    lines.push(channel+" · median "+ms(v.median)+" · p95 "+ms(v.slow)+" · variation "+ms(v.variation)+
+      " · stalls "+v.stalls+"/"+v.count+" · no reply "+v.lost+" · skipped "+v.skipped);
+  }
+  lines.push("A stall took at least 1 s. No reply within 3 s also counts as a stall.");
+  if (hidden) lines.push("The tab was hidden. Repeat in the foreground for a fair comparison.");
+  return lines.join("\n");
+}
+export function destination(page) {
+  if (page.hostname === "127.0.0.1" || page.hostname === "localhost") {
+    const server = page.searchParams.get("at");
+    if (!/^ws:\/\/127\.0\.0\.1:\d+\/world$/.test(server)) throw Error("Use the disposable local server.");
+    return server.replace(/\/world$/,"/line");
+  }
+  return "wss://beams-api.playislands.net/line";
+}
+export function runTest(address,render) {
+  const now = () => performance.now(), start = now();
+  const values = {Socket:[],HTTPS:[]};
+  let next = 0, socket, retries = 0, connected = null, until, done = false, hidden = false;
+  const pending = new Map();
+  function connect() {
+    if (retries++ > 1) return;
+    const begin = now();
+    try { socket = new WebSocket(address); }
+    catch { return; }
+    const current = socket;
+    current.onopen = () => {
+      if (current !== socket || done) return current.close();
+      connected ??= now()-begin;
+      send(next-1);
+    };
+    current.onmessage = ({data}) => {
+      const i = Number(data);
+      if (current === socket && i === next-1 && pending.has(i)) {
+        accept("Socket",i,now()-pending.get(i));
+        pending.delete(i);
+      }
+    };
+  }
+  function send(i) {
+    if (i < 0 || pending.has(i) || values.Socket[i] !== undefined || socket?.readyState !== WebSocket.OPEN) return;
+    pending.set(i,now());
+    try { socket.send(String(i)); } catch { pending.delete(i); }
+  }
+  function accept(channel,i,value) {
+    if (!done && i === next-1 && values[channel][i] === undefined && now() < until) values[channel][i]=value;
+  }
+  async function http(i) {
+    const begin = now(), stop = new AbortController();
+    const timer = setTimeout(()=>stop.abort(),Math.max(0,until-begin));
+    try {
+      const reply = await fetch(address.replace(/^ws/,"http"),{signal:stop.signal,cache:"no-store",
+        credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"});
+      if (reply.ok && await reply.text() === "ok") accept("HTTPS",i,now()-begin);
+      else accept("HTTPS",i,null);
+    } catch { accept("HTTPS",i,null); }
+    finally { clearTimeout(timer); }
+  }
+  function closeSlot(i) {
+    if (i < 0) return;
+    for (const list of Object.values(values)) if (list[i] === undefined) list[i] = document.hidden ? "hidden" : null;
+    pending.delete(i);
+  }
+  function tick() {
+    const elapsed = now()-start;
+    hidden ||= document.hidden;
+    while (next < slots && next*every <= elapsed) {
+      closeSlot(next-1);
+      const i = next++;
+      until = start+(i+1)*every;
+      if (elapsed+start>=until || document.hidden) {
+        values.Socket[i] = values.HTTPS[i] = "hidden";
+        hidden = true;
+        continue;
+      }
+      if (!socket || socket.readyState >= WebSocket.CLOSING) connect();
+      send(i);
+      http(i);
+    }
+    if (elapsed>=span) {
+      closeSlot(next-1);
+      done = true;
+      clearInterval(timer);
+      socket?.close();
+    }
+    render({values,connected,hidden,seconds:Math.min(120,Math.floor(elapsed/1000)),done});
+  }
+  const timer = setInterval(tick,200);
+  tick();
+}
+
+export function testPage() {
+  const $ = id => document.getElementById(id), cards = {};
+  for (const channel of ["Socket","HTTPS"]) {
+    const card = $(channel), chart = card.querySelector("ol");
+    const bars = Array.from({length:slots},()=>chart.appendChild(document.createElement("li")));
+    cards[channel] = {card,bars};
+  }
+  let answer;
+  function render(state) {
+    const {values,connected,done,seconds,hidden} = state;
+    $("time").textContent = done ? "Done" : Math.floor((120-seconds)/60)+":"+String((120-seconds)%60).padStart(2,"0");
+    $("progress").style.width = seconds/1.2+"%";
+    $("opened").textContent = connected == null ? (done ? "Couldn’t connect" : "Connecting…") : "Opened in "+ms(connected);
+    for (const [channel,list] of Object.entries(values)) {
+      const {card,bars} = cards[channel], s = summary(list);
+      for (const key of ["median","slow","variation","stalls","lost"])
+        card.querySelector("dd."+key).textContent = key==="lost" ? s.lost : key==="stalls" ? s.stalls+" / "+s.count : ms(s[key]);
+      list.forEach((v,i) => {
+        if (v === undefined || bars[i].className) return;
+        const bar = bars[i];
+        bar.className = v==="hidden" ? "hidden" : v===null ? "lost" : v>=1000 ? "late" : "ok";
+        bar.style.height = (Number.isFinite(v) ? Math.max(7,Math.min(100,v/12)) : 100)+"%";
+        bar.title = "Sample "+(i+1)+" · "+(v==="hidden" ? "Skipped" : v===null ? "No reply" : ms(v));
+      });
+    }
+    if (hidden) $("status").textContent = "The tab was hidden. Keep it open and repeat for a fair comparison.";
+    if (done) {
+      answer = report(state);
+      $("copy").disabled = false;
+      $("again").hidden = false;
+      if (!hidden) $("status").textContent = Object.values(values).every(v=>summary(v).median===null) ?
+        "Neither route answered. Check your connection and try again." : "Finished. Copy the results to compare with a friend.";
+      document.body.dataset.finished = "yes";
+    }
+  }
+  $("again").onclick = () => location.reload();
+  $("copy").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(answer);
+      $("copy").textContent = "Copied";
+      setTimeout(()=>$("copy").textContent="Copy result",1600);
+    } catch {
+      const manual = $("manual");
+      manual.value=answer;
+      manual.hidden=false;
+      manual.select();
+      $("status").textContent = "Copy the selected report.";
+    }
+  };
+  try { runTest(destination(new URL(location.href)),render); }
+  catch { $("status").textContent = "Open this check from the game site."; }
+}
+
+testPage();
+</script>
+</html>
