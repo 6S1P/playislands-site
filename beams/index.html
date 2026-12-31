@@ -1,60 +1,649 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<title>Beams and boulders</title>
+<title>Beams &amp; Boulders</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #8cc7dc; }
-  #room { position: fixed; inset: 0; }
-  canvas { display: block; outline: none; }
-  #wait {
-    position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px;
-    color: #17333d; font: 600 17px/1.45 "Segoe UI", system-ui, sans-serif; text-align: center;
-    background: linear-gradient(#7fbfda, #cfe9ea 62%, #f3ead0); transition: opacity .5s;
-  }
-  #wait h1 { margin: 0; font-size: 34px; font-weight: 600; }
-  #wait p { margin: 0; max-width: 30em; opacity: .85; }
-  #bar { width: min(340px, 70vw); height: 12px; border-radius: 6px; background: #17333d26; overflow: hidden; }
-  #bar i { display: block; height: 100%; width: 0; border-radius: 6px; background: #1f7a6b; }
-  [data-stands] #wait { opacity: 0; pointer-events: none; }
+  :root{--ink:#17333d;--sea:#176d61;--paper:#fffdf4;--sand:#f4af47;font:16px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:#a7d6df;overflow:hidden}
+  #room,#wait{position:fixed;inset:0}
+  canvas{display:block;outline:none}
+  #wait{display:grid;align-items:center;justify-items:center;isolation:isolate;overflow:auto;padding:32px 16px 72px;
+    background:linear-gradient(#88c5de 0%,#c5e9eb 38%,#ffe4ba 70%,#5aafb5 70%,#277885)}
+  #coast{position:absolute;bottom:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+  #board{width:min(446px,100%);border-radius:24px;background:var(--paper);padding:32px clamp(18px,5vw,38px);box-shadow:0 5px 0 #e4e0ce,0 20px 45px #073f4829}
+  #board h1{font:bold clamp(26px,5vw,37px)/1.13 Georgia,serif;letter-spacing:-1.4px;margin:0 0 24px}
+  #says{margin:0;font-size:17px;font-weight:650}
+  #bar{display:block;width:100%;height:10px;border-radius:8px;overflow:hidden;background:#dce6dd;margin:12px 0 10px}
+  #bar i{display:block;height:100%;border-radius:8px;background:var(--sea);width:0;transition:width .25s}
+  [data-starting] #bar i::after{content:"";display:block;height:100%;background:linear-gradient(90deg,#fff0,#b5ffe6a8,#fff0);animation:shine 1.75s ease-in-out infinite}
+  @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @media(prefers-reduced-motion:reduce){[data-starting] #bar i::after{animation:none}}
+  #meter{display:flex;justify-content:space-between;gap:8px;color:#42626b;font-size:14px;font-variant-numeric:tabular-nums}
+  #tip{margin:16px 0 0;color:#43616a}
+  button,select,input{font:inherit}
+  button,select{border:0;border-radius:12px;padding:10px 17px;background:var(--sea);color:white;font-weight:600;cursor:pointer}
+  button:hover,select:hover{filter:brightness(1.1)}
+  :focus-visible{outline:3px solid var(--sand);outline-offset:3px}
+  #retry{margin-top:18px;width:100%}
+  #tools{position:fixed;bottom:15px;right:18px;display:flex;align-items:center;gap:8px}
+  #tools button,#tools span{background:var(--paper);color:var(--ink);box-shadow:0 2px 5px #1233;font-size:14px;border-radius:10px;padding:7px 12px}
+  #tools span{font-variant-numeric:tabular-nums}
+  [data-stands] #wait,[data-stands=plays] #tools{display:none}
+  dialog{border:0;border-radius:18px;color:var(--ink);background:var(--paper);max-width:min(460px,94vw);padding:26px}
+  dialog::backdrop{background:#092d3980}
+  textarea{display:block;width:100%;margin-bottom:14px}
+  @media(max-height:500px){#board{padding:16px}#board h1{margin-bottom:14px}#wait{padding-top:12px}}
 </style>
 <body>
 <div id="room"><canvas id="game"></canvas></div>
-<div id="wait">
-  <h1>Beams and boulders</h1>
-  <div id="bar"><i></i></div>
-  <p id="says">Loading</p>
-</div>
+<main id="wait">
+<svg id="coast" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#67b8bc"/><stop offset="1" stop-color="#227283"/></linearGradient>
+    <g id="fir"><path fill="#205d5c" d="M0 0v-86l-26 59h12l-20 27z"/><path fill="#347b6c" d="M0 0v-86l24 59H13L32 0z"/></g>
+    <g id="wave" fill="none" stroke="#fff8db" stroke-width="3" stroke-linecap="round"><path d="M0 0h81m14 0h22M-29 12h53"/></g>
+  </defs>
+  <circle fill="#ffedbd" cx="1260" cy="370" r="85"/>
+  <path fill="#fffae1" opacity=".7" d="M54 274h76l48-37h99l26 17h75l32 20zm1006-80h102l67-40h95l48 28h124l28 12z"/>
+  <path fill="#96b3ad" d="M0 458l194-61 185 113 93-21 262 141H0zm910 172 148-66 102 12 267-154 173 25v183z"/>
+  <path fill="#538d88" d="M0 510l168-30 138 69 133 8 137 73H0zm1080 120 167-57 77 8 161-87 115 31v105z"/>
+  <path fill="url(#water)" d="M0 630h1600v270H0z"/>
+  <path fill="#304b51" d="M0 528l154 18 72 47 125 16 103 61H0zM1600 550l-80 16-76 55-90 21-59 43h305z"/>
+  <path fill="#63905e" d="M0 504l159 14 83 62 106 21 15 16-136-17-88-45L0 543zm1600 41-65 6-80 53-80 23-20 15 108-15 82-48 55-6z"/>
+  <use href="#fir" transform="translate(28 521) scale(2.4)"/><use href="#fir" transform="translate(134 530) scale(1.4)"/>
+  <use href="#fir" transform="translate(195 564) scale(1.1)"/><use href="#fir" transform="translate(84 536) scale(1.7)"/>
+  <use href="#fir" transform="translate(1554 551) scale(1.9)"/><use href="#fir" transform="translate(1600 554) scale(2.5)"/>
+  <path fill="#fff8df" d="M1394 618l15-139h36l15 139z"/><path fill="#d86c4d" d="M1403 532h48l4 33h-56zm-12-65 36-32 36 32z"/>
+  <path fill="#264853" d="M1404 465h46v31h-46zm-8 30h62v7h-62zm25 93h12v30h-12z"/><path fill="#ffc561" d="M1410 470h34v20h-34z"/>
+  <g opacity=".5"><use href="#wave" x="1211" y="699"/><use href="#wave" x="1100" y="724"/><use href="#wave" x="1280" y="742"/><use href="#wave" x="952" y="661"/><use href="#wave" x="360" y="782"/><use href="#wave" x="134" y="710"/><use href="#wave" x="720" y="846"/><use href="#wave" x="1435" y="814"/></g>
+  <path fill="#fff5d5" d="M452 522l-79 150h79zm13 38v112h91z"/><path fill="#d8834d" d="M460 509l-39 13h39z"/>
+  <path fill="#243f4a" d="M455 505h6v183h-6zM345 680h228l-36 25H377z"/><path stroke="#da9652" stroke-width="6" d="M355 687h201"/>
+  <use href="#wave" x="383" y="709"/>
+  <path fill="#574339" d="M0 756l282 65v79H0zm245 29h25v115h-25zM58 727h31v110H58z"/>
+  <path fill="#b67546" d="M0 778l244 52v20L0 811zm0 42 214 53-88 27H0z"/>
+  <path fill="#e3b474" d="M245 778h25v9h-25zM58 718h31v12H58z"/>
+</svg>
+<section id="board">
+  <h1>Beams &amp; Boulders</h1>
+  <p id="says" role="status">Checking this browser</p>
+  <div id="bar" role="progressbar" aria-label="Game loaded" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <div id="meter"><span id="amount"></span><span id="eta"></span></div>
+  <p id="tip" hidden></p>
+  <button id="retry" hidden>Try again</button>
+  <noscript>Turn on JavaScript to play.</noscript>
+</section>
+</main>
+<div id="tools"><span id="version"></span><button id="report">Copy report</button></div>
+<dialog id="manual"><p>Copy the selected text</p><textarea rows="9" cols="38" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
 <script type="module">
-  const says = (s) => (document.getElementById("says").textContent = s);
-  const bar = document.querySelector("#bar i");
-  const no = (s) => { document.getElementById("bar").remove(); says(s); };
-  addEventListener("contextmenu", (e) => e.preventDefault());
-  // Leaving the page by accident while one plays is annoying: Ctrl W, or back with the mouse.
-  addEventListener("beforeunload", (e) => document.body.dataset.stands === "plays" && e.preventDefault());
-  const V = "f2ee22db6b", SIZE = 12064702;
-  try {
-    if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches) {
-      no("This game needs a keyboard and a mouse. Please open it on a computer.");
-    } else if (!navigator.gpu || !(await navigator.gpu.requestAdapter())) {
-      no("This browser can not draw the game. Please try a new Chrome, Edge or Safari.");
-    } else {
-      const [js, got] = await Promise.all([import(`./beams.js?${V}`), fetch(`./beams.wasm.gz?${V}`)]);
-      if (!got.ok) throw new Error(`${got.status}`);
-      let n = 0;
-      const seen = got.body.pipeThrough(new TransformStream({
-        transform(b, c) { n += b.length; bar.style.width = `${Math.min(100, (n / SIZE) * 100)}%`; c.enqueue(b); },
-        flush() { says("The island is growing"); },
-      }));
-      const wasm = new Response(seen.pipeThrough(new DecompressionStream("gzip")), { headers: { "content-type": "application/wasm" } });
-      await js.default({ module_or_path: wasm });
-    }
-  } catch (e) {
-    // The game goes on in the background after its start; this is how it says so.
-    if (!String(e).includes("control flow")) {
-      console.error(e);
-      no("Something went wrong while loading. Please load the page again.");
-    }
+const build = {"version":"38da8b53c7e8","pin":"cafd41ec091d95aed46f660d4cb480aad3240085","paint":"2246f31a3e0c0fd0","bytes":34335079,"js":["71566efd9f042bc05de064563a56a2afb3c03c02aec7878f83ada190dada8346",18672],"decoder":["86b42d2fd383354ccef9c30e6e85144ab2cf8657aed1d69daf8b6643d6a83a90",102644],"brotli":[["4e8ef03e645e12b48d4f215002a7ea3b292be88fe29f9430725724a046284728",919524],["a411731e7dee9ef6b89d896f7ca851ec92364923442ff0c0448e2f9eb52ecfa0",884581],["2d3d34717a1728871baeba4846b478a3ca54aadce5983728399949394eed46e7",853456],["e1d24b772ba31582ca07ab4ad150105d1eb3fd8f2fd16961e97f856bcf15d457",1067688],["57b0241bc41a3b80ba06558286955060cf9e90e3d1581ffd19bec5f8f52452a5",703014],["1e758184ab2addce8182e7c1767012bd22cf5ca706f1dfd1b05feafede45e6d0",908534],["b977501c18fd4ca8c8f63ef7a34e1c5d49cf9de5c39368ee7ddbdebd526ceabc",471890]],"scene":["dbea5580860a88577427ac6a33b95357d5bd076c8a1c66ebd4b83fe6321ed4cf",33067]};
+// Inlined by make.mjs so that a repeat visit needs just the page.
+export function compression() {
+  try { new DecompressionStream("brotli"); return "brotli"; }
+  catch { return "gzip"; }
+}
+export function sources(pin, base) {
+  const places = [new URL("pieces/", base).href];
+  if (/^[0-9a-f]{40}$/.test(pin)) {
+    for (const host of ["cdn", "gcore"]) places.push(`https://${host}.jsdelivr.net/gh/6S1P/playislands-site@${pin}/beams/pieces/`);
   }
+  return places;
+}
+const digest = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), x => x.toString(16).padStart(2,"0")).join("");
+const sum = a => a.reduce((n, x) => n + x, 0);
+const clock = () => performance.now();
+export const waitFor = async (p, ms, why) => {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(Error(why)), ms); });
+  try { return await Promise.race([p, late]); }
+  finally { clearTimeout(timer); }
+};
+
+// Fetch only verified bytes. The probe is the small JS shim (or the first
+// 24 KiB of a missing piece on resume). Keep the fastest stream open.
+export async function download(m, progress, {
+  mode = m.decoder ? 'brotli' : compression(), places = sources(m.pin, location.href), store,
+  request = fetch, idle = 5000, now = clock, base = location.origin, signal, received = () => {},
+} = {}) {
+  const portable = mode === "brotli" && compression() !== "brotli";
+  const todo = [m.js, ...(portable ? [m.decoder] : []), ...(m.scene ? [m.scene] : []), ...m[mode]];
+  const stats = { mode, total: sum(todo.map(x => x[1])), saved: 0, fetched: 0, checked: 0,
+    start: now(), retries: 0, last: "", step: "Checking saved pieces", source: -1, speeds: [], cache: true };
+  const live = new Map(), blobs = new Map(), controllers = new Set();
+  const report = () => progress({ ...stats, done: stats.checked + sum([...live.values()]), ms: now() - stats.start });
+  const retry = (reason) => { stats.last = reason; stats.retries++; report(); };
+  let cache;
+  try { cache = await waitFor((store ?? globalThis.caches).open("beams-pieces-v1"), 1200, "storage"); }
+  catch { stats.cache = false; }
+  const key = id => `${base}/beams/pieces/${id}.bin`;
+  const saved = async ([id, n]) => {
+    if (!cache) return;
+    try {
+      const hit = await waitFor(cache.match(key(id)).then(r => r?.arrayBuffer()), 1600, "storage");
+      if (!hit) return;
+      if (hit.byteLength !== n || await digest(hit) !== id) {
+        await cache.delete(key(id));
+        return retry("A saved piece was damaged");
+      }
+      stats.checked += n;
+      stats.saved += n;
+      blobs.set(id, new Uint8Array(hit));
+      received(id, blobs.get(id));
+      report();
+    } catch { stats.cache = false; }
+  };
+  report();
+  await Promise.all(todo.map(saved));
+  const missing = todo.filter(([id]) => !blobs.has(id));
+  let stopped = false, lastRace = -Infinity, proven, previousAlternative;
+  const cancel = () => { stopped = true; for (const c of controllers) c.abort(); };
+  signal?.addEventListener("abort", cancel);
+  const order = places.map((_, i) => i);
+  const prefer = i => { order.splice(order.indexOf(i), 1); order.unshift(i); };
+  const avoid = i => { order.splice(order.indexOf(i), 1); order.push(i); };
+  // A separate idle deadline for each response, reset by every packet.
+  async function transfer([id, n], i, c, tick, ready) {
+    const buf = new Uint8Array(n);
+    let count = 0, first = now(), timer, late = false;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { late = true; c.abort(); }, idle);
+    };
+    try {
+      signal?.throwIfAborted();
+      arm();
+      const res = await request(places[i] + id + ".bin", { signal: c.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!res.ok || !res.body) throw Error("unavailable");
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value.length) continue;
+        arm();
+        if (count + value.length > n) throw Error("damaged");
+        buf.set(value, count);
+        count += value.length;
+        stats.fetched += value.length;
+        const dt = Math.max(1, now() - first);
+        stats.speeds[i] = Math.round(1000 * count / dt);
+        if (count >= 24576 && count < n) ready(i);
+        tick(count, dt);
+      }
+      clearTimeout(timer);
+      if (count !== n || await digest(buf) !== id) throw Error("damaged");
+      c.signal.throwIfAborted();
+      ready(i);
+      return { buf, i };
+    } catch (e) {
+      if (!c.signal.aborted || late) {
+        avoid(i);
+        retry(late ? "No data for five seconds" : e.message === "damaged" ? "A piece failed its check" : "One source did not answer");
+      }
+      c.abort();
+      throw e;
+    } finally { clearTimeout(timer); controllers.delete(c); }
+  }
+  async function piece(part, probe) {
+    const [id, n] = part;
+    const racers = new Map();
+    let picked, done = false, hedged = false, started, race;
+    function choose(i) {
+      if (!probe || picked != null || done) return;
+      picked = i;
+      prefer(i);
+      stats.source = i;
+      for (const [k, c] of racers) if (k !== i) c.abort();
+      stats.step = "Loading the game";
+      probe();
+    }
+    function start(i) {
+      const c = new AbortController();
+      racers.set(i, c);
+      controllers.add(c);
+      const tick = (count, dt) => {
+        if (done || c.signal.aborted) return;
+        // Compare only bytes delivered in the *same* time window. Two
+        // routes sharing a 14 kB/s link otherwise duplicate whole pieces.
+        if (race && i === race.main) race.delivered = count - race.from;
+        if (race && i === race.other && count >= 16384) {
+          const tie = race.delivered >= count * 0.8 && !racers.get(race.main)?.signal.aborted;
+          race = null;
+          stats.step = "Loading the game";
+          if (tie && count < n) { c.abort(); report(); return; }
+        }
+        live.set(id, Math.max(live.get(id) || 0, count));
+        // A trickle cannot keep the page stuck on one route. Leave the
+        // original transfer alive in case every route is equally slow.
+        // Once a complete piece proves a route is faster, let its other
+        // slow siblings follow it without waiting another 45 seconds.
+        const better = proven != null && proven !== i && order[0] === proven && stats.speeds[proven] > stats.speeds[i] * 2;
+        if (!hedged && dt > 3000 && count < dt * 48 && n - count > (better ? 12000 : 100000) && places.length > 1 && (better || now() - lastRace > 45000)) {
+          hedged = true;
+          const choices = order.filter(x => x !== i && (!racers.has(x) || racers.get(x).signal.aborted));
+          const other = better ? choices[0] : choices.find(x => x !== previousAlternative) ?? choices[0];
+          if (other != null) {
+            race = { main: i, other, from: count, delivered: 0 };
+            previousAlternative = other;
+            lastRace = now();
+            stats.step = "Trying a faster source";
+            started++;
+            start(other).then(win, lost);
+          }
+        }
+        report();
+      };
+      return transfer(part, i, c, tick, choose);
+    }
+    let win, lost;
+    async function group(list) {
+      racers.clear();
+      live.delete(id);
+      hedged = false;
+      race = null;
+      return new Promise((resolve, reject) => {
+        let failures = 0;
+        started = list.length;
+        win = resolve;
+        lost = () => { if (++failures === started) reject(Error("missing")); };
+        for (const i of list) start(i).then(win, lost);
+      });
+    }
+    try {
+      let good;
+      const visited = new Set();
+      for (let attempt = 0; attempt <= places.length; attempt++) {
+        signal?.throwIfAborted();
+        if (stopped) throw Error("stopped");
+        const list = probe && !attempt ? [...order] : [order.find(i => !visited.has(i)) ?? order[0]];
+        try { good = await group(list); break; }
+        catch {
+          visited.add(picked ?? list[0]);
+          live.delete(id);
+          stats.step = "Retrying a missing piece";
+          report();
+        }
+      }
+      if (!good) throw Error("missing");
+      done = true;
+      for (const c of racers.values()) c.abort();
+      live.delete(id);
+      const { buf, i } = good;
+      if (hedged || visited.size) prefer(i);
+      if (n >= 100000 && order[0] === i) proven = i;
+      stats.source = i;
+      stats.step = "Loading the game";
+      blobs.set(id, buf);
+      received(id, buf);
+      stats.checked += n;
+      if (cache) {
+        try { await waitFor(cache.put(key(id), new Response(buf)), 2200, "storage"); }
+        catch { stats.cache = false; }
+      }
+      report();
+    } finally { done = true; probe?.(); }
+  }
+  try {
+    if (missing.length) {
+      stats.step = "Finding the fastest source";
+      report();
+      let begin;
+      const chosen = new Promise(resolve => { begin = resolve; });
+      const first = piece(missing.shift(), begin);
+      const worker = async () => {
+        await chosen;
+        while (missing.length) await piece(missing.shift());
+      };
+      await Promise.all([first, worker(), worker(), worker()]);
+    }
+    signal?.throwIfAborted();
+    stats.step = "Unpacking the game";
+    report();
+    return { mode, blobs, stats };
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    cancel();
+  }
+}
+
+async function moduleFrom(bytes) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
+  try { return await import(url); }
+  finally { URL.revokeObjectURL(url); }
+}
+// Compile in order as soon as a checked piece is available. A closed or
+// failed stream cannot start the program. Updates can call download alone.
+export async function play(m, progress, stage, art) {
+  const waits = new Map(), signal = new AbortController();
+  const mode = m.decoder ? "brotli" : compression();
+  for (const [id] of [m.js, m.decoder, m.scene, ...m[mode]].filter(Boolean)) {
+    let give;
+    const ready = new Promise(resolve => { give = resolve; });
+    waits.set(id, {ready, give});
+  }
+  const get = async id => {
+    const bytes = await waits.get(id).ready;
+    if (!bytes) throw Error("missing");
+    return bytes;
+  };
+  let complete;
+  const game = startGame(m, mode, get, Promise.all([art, new Promise(r => { complete = r; })]));
+  game.catch(() => signal.abort());
+  try {
+    await download(m, progress, { signal: signal.signal, received: (id,b) => waits.get(id)?.give(b) });
+    stage("Preparing the island");
+    complete();
+    await game;
+  } catch (e) {
+    complete();
+    for (const item of waits.values()) item.give(null);
+    if (signal.signal.aborted) return game;
+    throw e;
+  }
+}
+async function startGame(m, mode, get, art) {
+  const unzip = async id => new Response(new Blob([await get(id)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const shim = await moduleFrom(await unzip(m.js[0]));
+  let unpack;
+  if (m.decoder && compression() !== "brotli") {
+    const buf = await unzip(m.decoder[0]);
+    const end = 4 + new DataView(buf).getUint32(0, true);
+    const tools = await moduleFrom(buf.slice(4, end));
+    await tools.default({ module_or_path: buf.slice(end) });
+    unpack = tools.decompress;
+  }
+  // Start optional GPU work as soon as the verified little recipe arrives.
+  // This never holds up the game and never substitutes a different pipeline.
+  if (m.scene) get(m.scene[0]).then(async bytes => {
+    const data = unpack ? unpack(bytes) : await new Response(
+      new Blob([bytes]).stream().pipeThrough(new DecompressionStream("brotli"))).arrayBuffer();
+    globalThis.beamsPrepare?.(JSON.parse(new TextDecoder().decode(data)));
+  }).catch(() => {});
+  let next = 0, reader;
+  const stream = new ReadableStream({
+    async pull(s) {
+      for (;;) {
+        if (!reader) {
+          if (next >= m[mode].length) { await art; return s.close(); }
+          const bytes = await get(m[mode][next++][0]);
+          if (unpack) return s.enqueue(unpack(bytes));
+          reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(mode)).getReader();
+        }
+        const { done, value } = await reader.read();
+        if (!done) return s.enqueue(value);
+        reader = null;
+      }
+    },
+  });
+  const response = new Response(stream, { headers: { "content-type": "application/wasm" } });
+  await shim.default({ module_or_path: response });
+}
+
+// WESL traverses an unordered import graph. Different orders of identical
+// declarations cost a full second shader compilation on a repeat visit.
+// Only rearrange whole declarations from the engine's generated WGSL.
+// Keep attributes with their declarations, and leave unfamiliar syntax alone.
+export function orderedShader(spec) {
+  const { code } = spec;
+  if (typeof code !== "string" || /^(?:enable|diagnostic|requires)\b|\/\/|\/\*/m.test(code)) return spec;
+  const blocks = [], current = [];
+  for (const line of code.split("\n")) {
+    if (!line && !current.length) continue;
+    current.push(line);
+    if (!/^(?:}|[^\s}].*;)$/.test(line)) continue;
+    const block = current.join("\n");
+    if (!/^(?:@[^\n]+\n)*(?:fn|var|alias|struct|const|override)\b/.test(block)) return spec;
+    blocks.push(block);
+    current.length = 0;
+  }
+  return current.length || !blocks.length ? spec : { ...spec, code: blocks.sort().join("\n") };
+}
+
+// Match wgpu's browser feature list. Ask only for features this adapter
+// actually has, never the recording computer's device settings.
+const gpuFeatures = [
+  "depth-clip-control", "depth32float-stencil8", "texture-compression-bc", "texture-compression-bc-sliced-3d",
+  "texture-compression-etc2", "texture-compression-astc", "texture-compression-astc-sliced-3d", "timestamp-query",
+  "indirect-first-instance", "shader-f16", "rg11b10ufloat-renderable", "bgra8unorm-storage",
+  "float32-filterable", "float32-blendable", "dual-source-blending", "clip-distances",
+];
+export function earlyOptions(adapter) {
+  const requiredLimits = {};
+  for (const k in adapter.limits) {
+    const v = adapter.limits[k];
+    if (/^(min|max)[A-Z]/.test(k) && Number.isSafeInteger(v)) requiredLimits[k] = v;
+  }
+  return { requiredLimits, requiredFeatures: gpuFeatures.filter(f => adapter.features.has(f)) };
+}
+
+export function fits(device, request) {
+  if (!device) return false;
+  for (const f of request?.requiredFeatures ?? []) if (!device.features.has(f)) return false;
+  for (const [key, n] of Object.entries(request?.requiredLimits ?? {})) {
+    const have = device.limits[key];
+    if (have == null || (key.startsWith("min") ? have > n : have < n)) return false;
+  }
+  return true;
+}
+
+// These hints only fill the browser's own cache. Bevy still creates and
+// validates every real pipeline for the actual scene, device and settings.
+export function preparePaint(device, scene, hold) {
+  if (!device?.createRenderPipelineAsync || scene.format !== navigator.gpu.getPreferredCanvasFormat()) return;
+  device.pushErrorScope("validation");
+  try {
+    const groups = scene.groups.map(x => device.createBindGroupLayout(x));
+    const layouts = scene.layouts.map(x => device.createPipelineLayout({
+      ...x, bindGroupLayouts: x.bindGroupLayouts.map(i => groups[i]),
+    }));
+    const shaders = scene.shaders.map(x => device.createShaderModule(orderedShader(x)));
+    const stage = x => x && { ...x, module: shaders[x.module] };
+    for (const p of scene.pipelines) {
+      device.createRenderPipelineAsync({
+        ...p, layout: layouts[p.layout] ?? p.layout,
+        vertex: stage(p.vertex), fragment: stage(p.fragment),
+      }).then(pipeline => hold.push(pipeline), () => {});
+    }
+  } finally {
+    device.popErrorScope().catch(() => {});
+  }
+}
+
+export async function checkGPU(useScene, request) {
+  let adapter = await request();
+  if (!adapter) throw Error("no adapter");
+  let device;
+  if (useScene && adapter.features && adapter.limits) {
+    try { device = await adapter.requestDevice(earlyOptions(adapter)); }
+    catch { adapter = await request(); }
+  }
+  if (!device) {
+    // Some drivers expose a working adapter but fail to open even a basic device.
+    const probe = await adapter.requestDevice();
+    probe.destroy();
+  } else {
+    device.lost.then(() => { device = null; });
+  }
+  const held = [];
+  const info = adapter.info;
+  let queue, waiting = false, drawn = false;
+  // The game asks only after it has submitted the opening frames. This
+  // also works on a 10 Hz laptop, where 25 fast frames may never arrive.
+  globalThis.beamsDrawn = () => {
+    if (!waiting && queue?.onSubmittedWorkDone) {
+      waiting = true;
+      queue.onSubmittedWorkDone().then(() => { drawn = true; }, () => {});
+    }
+    return drawn;
+  };
+  globalThis.beamsShader = orderedShader;
+  globalThis.beamsPrepare = data => preparePaint(device, data, held);
+  globalThis.beamsRelease = () => { held.length = 0; };
+  globalThis.beamsDevice = async (actual, spec) => {
+    const d = device;
+    device = null;
+    const same = ["vendor", "architecture", "device", "description"].every(k => info?.[k] === actual.info?.[k]);
+    let active = d;
+    if (!same || !fits(d, spec)) {
+      d?.destroy();
+      active = await actual.requestDevice(spec);
+    }
+    queue = active.queue;
+    return active;
+  };
+  return info;
+}
+
+const $ = id => document.getElementById(id);
+const body = document.body, mb = n => (n / 1e6).toFixed(2);
+$("version").textContent = build.version;
+let record = {}, gpu = "unavailable", stage = "Checking this browser", error = "", stageStart = clock(), lastMove = 0, lastDone = 0;
+function say(s) {
+  if (s !== stage) stageStart = clock();
+  stage = s;
+  if (s === "Preparing the island") body.dataset.starting = "";
+  $("says").textContent = s;
+}
+function fail(reason, action, retry = true) {
+  if (body.dataset.failed) return;
+  error = reason;
+  body.dataset.failed = reason;
+  $("says").textContent = reason;
+  $("tip").textContent = action;
+  $("bar").hidden = $("meter").hidden = true;
+  $("tip").hidden = false;
+  $("retry").hidden = !retry;
+  clearInterval(heartbeat);
+}
+function show(s) {
+  if (body.dataset.failed) return;
+  record = s;
+  say(s.step);
+  if (s.done !== lastDone) lastMove = clock();
+  lastDone = s.done;
+  const percent = (s.done * 100 / s.total).toFixed(1);
+  $("bar").setAttribute("aria-valuenow", percent);
+  $("bar").firstElementChild.style.width = percent + "%";
+  $("amount").textContent = `${mb(s.done)} / ${mb(s.total)} MB`;
+  body.dataset.size = s.total;
+  body.dataset.fetched = s.fetched;
+  tellTime();
+}
+function tellTime() {
+  const s = record, elapsed = Math.floor((clock() - stageStart) / 1000);
+  if (!s.total || s.done === s.total) {
+    $("eta").textContent = elapsed > 0 ? `${elapsed} s so far` : "";
+    if (elapsed > 30 && !body.dataset.stands) {
+      // Keep accepting a late first picture on a busy computer.
+      $("tip").textContent = "The first picture is taking longer than usual. You can wait or close other tabs and try again.";
+      $("tip").hidden = $("retry").hidden = false;
+    }
+    if (elapsed > 120 && !body.dataset.stands) fail("The game hasn’t started.", "Close other games or tabs, then try again.");
+    return;
+  }
+  const speed = 1000 * (s.done - s.saved) / (clock() - s.start);
+  const left = Math.ceil((s.total - s.done) / speed);
+  $("eta").textContent = clock() - lastMove > 1700 ? "Waiting for data…" :
+    !(speed > 0) || s.ms < 300 ? "Measuring…" : left > 60 ? `About ${Math.ceil(left / 60)} min left` : `About ${left} s left`;
+}
+const heartbeat = setInterval(tellTime, 350);
+$("retry").onclick = () => location.reload();
+async function copy(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = button.textContent;
+    button.textContent = "Copied";
+    setTimeout(() => { button.textContent = old; }, 1800);
+  } catch {
+    const box = $("manual").querySelector("textarea");
+    box.value = text;
+    $("manual").showModal();
+    box.select();
+  }
+}
+function reportText() {
+  const ua = navigator.userAgent;
+  const browser = ua.match(/Edg\/\d+|Firefox\/\d+/)?.[0] ?? ua.match(/(?:Headless)?Chrome\/\d+/)?.[0] ??
+    (ua.includes("Safari") ? "Safari " + (ua.match(/Version\/([\d.]+)/)?.[1] || "") : "Other");
+  const { mode, total, fetched, saved, ms, retries, speeds, cache, last } = record;
+  return [`Beams & Boulders ${build.version} · ${browser} · ${gpu}`,
+    `${stage} · ${mode || "—"} · ${mb(total || 0)} MB packed / ${mb(build.bytes)} MB unpacked`,
+    `${mb(fetched || 0)} MB over the line in ${((ms || 0)/1000).toFixed(1)} s · ${mb(saved || 0)} MB saved · cache ${cache ? "available" : "unavailable"}`,
+    `Site / CDN / Gcore (kB/s) ${[0,1,2].map(i => Math.round(speeds?.[i]/1000) || "—").join(" / ")}`,
+    `Retries ${retries || 0} · last error ${error || last || "none"}`].join("\n");
+}
+$("report").onclick = () => copy(reportText(), $("report"));
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("beforeunload", e => { if (body.dataset.stands === "plays") e.preventDefault(); });
+const started = new MutationObserver(() => {
+  if (body.dataset.failed) return;
+  if (!body.dataset.stands) {
+    if (body.dataset.phase) say(body.dataset.phase);
+    return;
+  }
+  started.disconnect();
+  globalThis.beamsRelease?.();
+  clearInterval(heartbeat);
+  say("Playing");
+});
+started.observe(body, { attributes: true, attributeFilter: ["data-stands","data-phase"] });
+const runtime = () => {
+  if (!body.dataset.stands) fail("The graphics engine couldn’t start.", "Update your browser and graphics driver, then try again.");
+};
+addEventListener("error", e => { if (!String(e.message).includes("control flow")) runtime(); });
+addEventListener("unhandledrejection", e => { if (!String(e.reason).includes("control flow")) runtime(); });
+
+// The browser paints these itself. Save pixels for the next visit, invalidated
+// by changes to the generators. No saved world, downloaded code or names here.
+async function paintings() {
+  const items = new Map();
+  globalThis.beamsReadPixels = name => {
+    const item = items.get(name);
+    items.delete(name);
+    return item;
+  };
+  globalThis.beamsKeepPixels = () => {};
+  if (!build.paint) return;
+  const cache = await caches.open("beams-paint-v1");
+  const key = name => new URL("./pieces/local-" + name, location.href).href;
+  globalThis.beamsKeepPixels = (name, data) => {
+    if (name !== "grain" && name !== "sky0") return;
+    const own = data.slice(); // wasm-bindgen lends this memory only until return.
+    digest(own).then(id => cache.put(key(name), new Response(own, {headers: {"x-recipe":build.paint,"x-digest":id}}))).catch(() => {});
+  };
+  await Promise.all(["grain","sky0"].map(async name => {
+    const hit = await cache.match(key(name));
+    if (hit?.headers.get("x-recipe") !== build.paint) return;
+    const pixels = new Uint8Array(await hit.arrayBuffer());
+    if (await digest(pixels) === hit.headers.get("x-digest")) items.set(name, pixels);
+  }));
+}
+
+async function boot() {
+  if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches || /Android|iPhone|iPod/.test(navigator.userAgent))
+    return fail("This game needs a keyboard and mouse.", "Open this link on a computer.", false);
+  try {
+    if (!isSecureContext || !navigator.gpu || !crypto.subtle || !window.WebAssembly || !window.DecompressionStream || !Element.prototype.requestPointerLock) throw Error();
+    const get = () => navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    const i = await waitFor(checkGPU(!!build.scene, get), 12000, "graphics");
+    gpu = [i?.vendor, i?.architecture, i?.description].filter(Boolean).join(" ").slice(0,110) || "WebGPU";
+  } catch {
+    return fail("This browser can’t draw the game.", "Use current Chrome, Edge or Safari 26 or later on a computer with WebGPU and graphics acceleration turned on.");
+  }
+  const art = waitFor(paintings(), 1500, "storage").catch(() => {});
+  try { await play(build, show, say, art); }
+  catch (e) {
+    if (String(e).includes("control flow")) return;
+    if (e.message !== "missing") return runtime();
+    fail(record.last?.includes("check") ? "A game file failed its safety check." : "A game file couldn’t finish loading.",
+      record.cache ? "Check your connection and try again. Saved pieces will be reused." : "Check your connection and try again.");
+  }
+}
+boot();
 </script>
+</body>
+</html>
