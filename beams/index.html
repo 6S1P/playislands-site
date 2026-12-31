@@ -33,7 +33,7 @@
   addEventListener("contextmenu", (e) => e.preventDefault());
   // Leaving the page by accident while one plays is annoying: Ctrl W, or back with the mouse.
   addEventListener("beforeunload", (e) => document.body.dataset.stands === "plays" && e.preventDefault());
-  const V = "338873413c", SIZE = 11976085;
+  const V = "f2ee22db6b", SIZE = 12064702;
   try {
     if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches) {
       no("This game needs a keyboard and a mouse. Please open it on a computer.");
