@@ -1,0 +1,1280 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Beams &amp; Boulders</title>
+<style>
+  :root{--ink:#17333d;--sea:#176d61;--paper:#fffdf4;--sand:#f4af47;font:16px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink)}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:#a7d6df;overflow:hidden}
+  #room,#wait{position:fixed;inset:0}
+  canvas{display:block;outline:none}
+  #wait{display:grid;align-items:center;justify-items:center;isolation:isolate;overflow:auto;padding:32px 16px 72px;
+    background:linear-gradient(#88c5de 0%,#c5e9eb 38%,#ffe4ba 70%,#5aafb5 70%,#277885)}
+  #coast{position:absolute;bottom:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+  #board{width:min(446px,100%);border-radius:24px;background:var(--paper);padding:32px clamp(18px,5vw,38px);box-shadow:0 5px 0 #e4e0ce,0 20px 45px #073f4829}
+  #board h1{font:bold clamp(26px,5vw,37px)/1.13 Georgia,serif;letter-spacing:-1.4px;margin:0 0 24px}
+  #says{margin:0;font-size:17px;font-weight:650}
+  #bar{display:block;width:100%;height:10px;border-radius:8px;overflow:hidden;background:#dce6dd;margin:12px 0 10px}
+  #bar i{display:block;height:100%;border-radius:8px;background:var(--sea);width:0;transition:width .25s}
+  [data-starting] #bar i::after{content:"";display:block;height:100%;background:linear-gradient(90deg,#fff0,#b5ffe6a8,#fff0);animation:shine 1.75s ease-in-out infinite}
+  @keyframes shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+  @media(prefers-reduced-motion:reduce){[data-starting] #bar i::after{animation:none}}
+  #meter{display:flex;justify-content:space-between;gap:8px;color:#42626b;font-size:14px;font-variant-numeric:tabular-nums}
+  #tip{margin:16px 0 0;color:#43616a}
+  button,select,input{font:inherit}
+  button,select{border:0;border-radius:12px;padding:10px 17px;background:var(--sea);color:white;font-weight:600;cursor:pointer}
+  button:hover,select:hover{filter:brightness(1.1)}
+  :focus-visible{outline:3px solid var(--sand);outline-offset:3px}
+  #retry{margin-top:18px;width:100%}
+  #tools{position:fixed;bottom:15px;right:18px;display:flex;align-items:center;gap:8px}
+  #tools button,#tools span{background:var(--paper);color:var(--ink);box-shadow:0 2px 5px #1233;font-size:14px;border-radius:10px;padding:7px 12px}
+  #tools span{font-variant-numeric:tabular-nums}
+  #update,#island{position:fixed;left:16px;max-width:min(92vw,560px);box-shadow:0 3px 16px #1235;padding:9px 14px;font-size:14px}
+  #update{bottom:16px;background:#174c49}
+  #update:disabled{opacity:1;cursor:default}
+  #island{bottom:66px;background:var(--paper);color:var(--ink)}
+  [data-stands=plays] #update{top:14px;bottom:auto}
+  [data-stands=plays] #island{top:62px;bottom:auto}
+  @media(max-width:680px){#update{bottom:70px}#island{bottom:124px}}
+  [data-stands] #wait,[data-stands=plays] #tools{display:none}
+  dialog{border:0;border-radius:18px;color:var(--ink);background:var(--paper);max-width:min(460px,94vw);padding:26px}
+  dialog::backdrop{background:#092d3980}
+  textarea{display:block;width:100%;margin-bottom:14px}
+  button:disabled{opacity:.55;cursor:default}
+  #crew,.buttons,#makeWorld{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+  #board #crew{margin-top:20px;padding-top:18px;border-top:1px solid #d8e2da}
+  #board #makeWorld{width:100%}
+  #crewStatus:empty{display:none}
+  #crewStatus{font-size:15px;font-weight:600}
+  body > #crew{position:fixed;top:clamp(8px,calc(25vh - 144px),46px);left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;background:var(--paper);padding:6px;border-radius:18px;box-shadow:0 4px 20px #1234}
+  body > #crew #crewStatus{padding:0 10px}
+  [data-stands=plays] #crew,[data-failed] #crew{display:none}
+  [data-joining][data-stands=menu] #room{pointer-events:none}
+  #grab{position:fixed;bottom:20%;left:50%;transform:translateX(-50%);box-shadow:0 2px 18px #1236}
+  .sheet{width:min(422px,94vw);padding:30px;border-radius:22px;box-shadow:0 8px 52px #06283336}
+  .sheet h2{font:700 30px/1.15 Georgia,serif;letter-spacing:-.9px;margin:0 0 14px}
+  .sheet p{font-size:15px;margin:10px 0 18px;color:#355660}
+  .sheet .eyebrow{color:var(--sea);text-transform:uppercase;font-size:12px;letter-spacing:1.35px;font-weight:700;margin:0 0 12px}
+  .sheet label{display:block;font-size:14px;font-weight:650;margin-bottom:6px}
+  .sheet input{width:100%;border:1px solid #9ebbb4;border-radius:10px;background:white;padding:12px 14px;color:var(--ink);font-size:18px}
+  .sheet [role=alert]{color:#8c3115}
+  .buttons{justify-content:flex-start;margin-top:20px}
+  .light{background:#e3eee6;color:var(--ink)}
+  #guests{max-height:31vh;overflow:auto}
+  #guests div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 0;border-top:1px solid #d8e2da}
+  #guests button{padding:7px 12px;font-size:14px}
+  #manageButtons button{padding:10px 12px;font-size:15px}
+  #confirm{background:#923a24}
+  @media(max-height:608px) and (min-width:1020px){body > #crew{left:10px;transform:none;max-width:min(205px,calc(50vw - 334px))}#makeWorld{padding:8px;gap:4px}}
+  @media(max-height:500px){#board{padding:16px}#board h1{margin-bottom:14px}#wait{padding-top:12px}}
+</style>
+<body>
+<div id="room"><canvas id="game" tabindex="0"></canvas></div>
+<main id="wait">
+<svg id="coast" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#67b8bc"/><stop offset="1" stop-color="#227283"/></linearGradient>
+    <g id="fir"><path fill="#205d5c" d="M0 0v-86l-26 59h12l-20 27z"/><path fill="#347b6c" d="M0 0v-86l24 59H13L32 0z"/></g>
+    <g id="wave" fill="none" stroke="#fff8db" stroke-width="3" stroke-linecap="round"><path d="M0 0h81m14 0h22M-29 12h53"/></g>
+  </defs>
+  <circle fill="#ffedbd" cx="1260" cy="370" r="85"/>
+  <path fill="#fffae1" opacity=".7" d="M54 274h76l48-37h99l26 17h75l32 20zm1006-80h102l67-40h95l48 28h124l28 12z"/>
+  <path fill="#96b3ad" d="M0 458l194-61 185 113 93-21 262 141H0zm910 172 148-66 102 12 267-154 173 25v183z"/>
+  <path fill="#538d88" d="M0 510l168-30 138 69 133 8 137 73H0zm1080 120 167-57 77 8 161-87 115 31v105z"/>
+  <path fill="url(#water)" d="M0 630h1600v270H0z"/>
+  <path fill="#304b51" d="M0 528l154 18 72 47 125 16 103 61H0zM1600 550l-80 16-76 55-90 21-59 43h305z"/>
+  <path fill="#63905e" d="M0 504l159 14 83 62 106 21 15 16-136-17-88-45L0 543zm1600 41-65 6-80 53-80 23-20 15 108-15 82-48 55-6z"/>
+  <use href="#fir" transform="translate(28 521) scale(2.4)"/><use href="#fir" transform="translate(134 530) scale(1.4)"/>
+  <use href="#fir" transform="translate(195 564) scale(1.1)"/><use href="#fir" transform="translate(84 536) scale(1.7)"/>
+  <use href="#fir" transform="translate(1554 551) scale(1.9)"/><use href="#fir" transform="translate(1600 554) scale(2.5)"/>
+  <path fill="#fff8df" d="M1394 618l15-139h36l15 139z"/><path fill="#d86c4d" d="M1403 532h48l4 33h-56zm-12-65 36-32 36 32z"/>
+  <path fill="#264853" d="M1404 465h46v31h-46zm-8 30h62v7h-62zm25 93h12v30h-12z"/><path fill="#ffc561" d="M1410 470h34v20h-34z"/>
+  <g opacity=".5"><use href="#wave" x="1211" y="699"/><use href="#wave" x="1100" y="724"/><use href="#wave" x="1280" y="742"/><use href="#wave" x="952" y="661"/><use href="#wave" x="360" y="782"/><use href="#wave" x="134" y="710"/><use href="#wave" x="720" y="846"/><use href="#wave" x="1435" y="814"/></g>
+  <path fill="#fff5d5" d="M452 522l-79 150h79zm13 38v112h91z"/><path fill="#d8834d" d="M460 509l-39 13h39z"/>
+  <path fill="#243f4a" d="M455 505h6v183h-6zM345 680h228l-36 25H377z"/><path stroke="#da9652" stroke-width="6" d="M355 687h201"/>
+  <use href="#wave" x="383" y="709"/>
+  <path fill="#574339" d="M0 756l282 65v79H0zm245 29h25v115h-25zM58 727h31v110H58z"/>
+  <path fill="#b67546" d="M0 778l244 52v20L0 811zm0 42 214 53-88 27H0z"/>
+  <path fill="#e3b474" d="M245 778h25v9h-25zM58 718h31v12H58z"/>
+</svg>
+<section id="board">
+  <h1>Beams &amp; Boulders</h1>
+  <p id="says" role="status">Checking this browser</p>
+  <div id="bar" role="progressbar" aria-label="Game loaded" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  <div id="meter"><span id="amount"></span><span id="eta"></span></div>
+  <p id="tip" hidden></p>
+  <button id="retry" hidden>Try again</button>
+<div id="crew" hidden>
+  <span id="crewStatus" role="status"></span>
+  <button id="makeWorld"><svg width="23" height="19" viewBox="0 0 23 19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="5" r="3.1"/><path d="M1.5 17c0-8 13-8 13 0M15 2a3.2 3.2 0 0 1 0 6.2M17 11q4.5 1 4.5 6"/></svg>Play with friends</button>
+  <button id="shareWorld" hidden>Copy link</button>
+  <button id="manageWorld" class="light" hidden>Manage world</button>
+  <button id="stopJoin" class="light" hidden>Cancel</button>
+</div>
+  <noscript>Turn on JavaScript to play.</noscript>
+</section>
+</main>
+<button id="island" aria-live="polite" hidden></button>
+<button id="update" aria-live="polite" hidden></button>
+<div id="tools"><span id="version"></span><button id="report">Copy report</button></div>
+<dialog id="manual"><p>Copy the selected text</p><textarea rows="9" cols="38" readonly></textarea><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="visit" class="sheet" aria-labelledby="visitTitle">
+  <form id="joinForm">
+    <p class="eyebrow">Private world &nbsp;·&nbsp; Up to 8 players</p>
+    <h2 id="visitTitle">Play with friends</h2>
+    <p id="visitInfo"></p>
+    <label for="nickname">Your name</label>
+    <input id="nickname" name="nickname" autocomplete="nickname" maxlength="16" spellcheck="false" required autofocus>
+    <p id="visitError" role="alert" hidden></p>
+    <div class="buttons"><button id="joinNow" type="submit">Join world</button><button id="skip" type="button" class="light">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="manage" class="sheet" aria-labelledby="manageTitle">
+  <p class="eyebrow">Private world &nbsp;·&nbsp; Owner</p>
+  <h2 id="manageTitle">Manage world</h2>
+  <p id="peopleTip" role="status"></p>
+  <div id="guests"></div>
+  <div id="manageButtons">
+    <p>Only this browser has owner controls. Anyone with the link can play.</p>
+    <div class="buttons"><button id="rotate" class="light">Replace link</button><button id="restore" class="light" disabled>Restore yesterday</button></div>
+  </div>
+  <p id="adminMessage" role="status"></p>
+  <div class="buttons"><button id="confirm" hidden>Confirm</button><button id="finish">Done</button></div>
+</dialog>
+<dialog id="notice" class="sheet" aria-labelledby="noticeTitle">
+  <h2 id="noticeTitle"></h2><p id="noticeInfo"></p>
+  <div class="buttons"><button id="noticeAct" hidden></button><button id="dismiss">Back to menu</button></div>
+</dialog>
+<button id="grab" hidden>Click to move</button>
+<script type="module">
+const build = {"version":"0a9fc71d4dfd","pin":"25aed7d5620258279d5ce01b453881ab2df2ff02","paint":"2246f31a3e0c0fd0","bytes":34336970,"js":["8c03e6095ccaaeb20f11c6f46df7c27d1a1c8e67514c8f02a3b49843741ef5dc",18706],"decoder":["86b42d2fd383354ccef9c30e6e85144ab2cf8657aed1d69daf8b6643d6a83a90",102644],"brotli":[["4ba6601eb4360ffefaa082fe33c5ad8070dbdced9a88c243b56f9237f8a28af8",919682],["3e043df633b83f893d79cdee1b1979295380685a346937761a7df1e51735bd57",885644],["e771747d7ec4c6909e630cf3778838c102d130fd71ec783b659ab2cf566f67bd",1145690],["ca3151dc0cf3d44b70cf9cab1b43ecec80d3f449f0884f14df587029f817e474",1019026],["c4ba9b89ecdb9cb1cea826fa53445ed3db586393b53f7569067dcc9762a3003e",632245],["5a27d866b9b6dbebe391ae7bc092b3bd783e7167e55a24ffb3d6eb9adcfb565f",708744],["b977501c18fd4ca8c8f63ef7a34e1c5d49cf9de5c39368ee7ddbdebd526ceabc",471890]],"scene":["dbea5580860a88577427ac6a33b95357d5bd076c8a1c66ebd4b83fe6321ed4cf",33067],"protocol":2,"land":"104b31ea-cf431271-8caf34ad-3222b766"};
+// Inlined by make.mjs so that a repeat visit needs just the page.
+export function compression() {
+  try { new DecompressionStream("brotli"); return "brotli"; }
+  catch { return "gzip"; }
+}
+export function sources(pin, base) {
+  const places = [new URL("/beams/pieces/", base).href];
+  if (/^[0-9a-f]{40}$/.test(pin)) {
+    for (const host of ["cdn", "gcore"]) places.push(`https://${host}.jsdelivr.net/gh/6S1P/playislands-site@${pin}/beams/pieces/`);
+  }
+  return places;
+}
+const digest = async (bytes) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), x => x.toString(16).padStart(2,"0")).join("");
+const sum = a => a.reduce((n, x) => n + x, 0);
+const clock = () => performance.now();
+export const waitFor = async (p, ms, why) => {
+  let timer;
+  const late = new Promise((_, reject) => { timer = setTimeout(() => reject(Error(why)), ms); });
+  try { return await Promise.race([p, late]); }
+  finally { clearTimeout(timer); }
+};
+
+// Fetch only verified bytes. The probe is the small JS shim (or the first
+// 24 KiB of a missing piece on resume). Keep the fastest stream open.
+export async function download(m, progress, {
+  mode = m.decoder ? 'brotli' : compression(), places = sources(m.pin, location.href), store,
+  request = fetch, idle = 5000, now = clock, base = location.origin, signal, received = () => {},
+} = {}) {
+  const portable = mode === "brotli" && compression() !== "brotli";
+  const todo = [m.js, ...(portable ? [m.decoder] : []), ...(m.scene ? [m.scene] : []), ...m[mode]];
+  const stats = { mode, total: sum(todo.map(x => x[1])), saved: 0, fetched: 0, checked: 0,
+    start: now(), retries: 0, last: "", step: "Checking saved pieces", source: -1, speeds: [], cache: true };
+  const live = new Map(), blobs = new Map(), controllers = new Set();
+  const report = () => progress({ ...stats, done: stats.checked + sum([...live.values()]), ms: now() - stats.start });
+  const retry = (reason) => { stats.last = reason; stats.retries++; report(); };
+  let cache;
+  try { cache = await waitFor((store ?? globalThis.caches).open("beams-pieces-v1"), 1200, "storage"); }
+  catch { stats.cache = false; }
+  const key = id => `${base}/beams/pieces/${id}.bin`;
+  const saved = async ([id, n]) => {
+    if (!cache) return;
+    try {
+      const hit = await waitFor(cache.match(key(id)).then(r => r?.arrayBuffer()), 1600, "storage");
+      if (!hit) return;
+      if (hit.byteLength !== n || await digest(hit) !== id) {
+        await cache.delete(key(id));
+        return retry("A saved piece was damaged");
+      }
+      stats.checked += n;
+      stats.saved += n;
+      blobs.set(id, new Uint8Array(hit));
+      received(id, blobs.get(id));
+      report();
+    } catch { stats.cache = false; }
+  };
+  report();
+  await Promise.all(todo.map(saved));
+  const missing = todo.filter(([id]) => !blobs.has(id));
+  let stopped = false, lastRace = -Infinity, proven, previousAlternative;
+  const cancel = () => { stopped = true; for (const c of controllers) c.abort(); };
+  signal?.addEventListener("abort", cancel);
+  const order = places.map((_, i) => i);
+  const prefer = i => { order.splice(order.indexOf(i), 1); order.unshift(i); };
+  const avoid = i => { order.splice(order.indexOf(i), 1); order.push(i); };
+  // A separate idle deadline for each response, reset by every packet.
+  async function transfer([id, n], i, c, tick, ready) {
+    const buf = new Uint8Array(n);
+    let count = 0, first = now(), timer, late = false;
+    const arm = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { late = true; c.abort(); }, idle);
+    };
+    try {
+      signal?.throwIfAborted();
+      arm();
+      const res = await request(places[i] + id + ".bin", { signal: c.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!res.ok || !res.body) throw Error("unavailable");
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value.length) continue;
+        arm();
+        if (count + value.length > n) throw Error("damaged");
+        buf.set(value, count);
+        count += value.length;
+        stats.fetched += value.length;
+        const dt = Math.max(1, now() - first);
+        stats.speeds[i] = Math.round(1000 * count / dt);
+        if (count >= 24576 && count < n) ready(i);
+        tick(count, dt);
+      }
+      clearTimeout(timer);
+      if (count !== n || await digest(buf) !== id) throw Error("damaged");
+      c.signal.throwIfAborted();
+      ready(i);
+      return { buf, i };
+    } catch (e) {
+      if (!c.signal.aborted || late) {
+        avoid(i);
+        retry(late ? "No data for five seconds" : e.message === "damaged" ? "A piece failed its check" : "One source did not answer");
+      }
+      c.abort();
+      throw e;
+    } finally { clearTimeout(timer); controllers.delete(c); }
+  }
+  async function piece(part, probe) {
+    const [id, n] = part;
+    const racers = new Map();
+    let picked, done = false, hedged = false, started, race;
+    function choose(i) {
+      if (!probe || picked != null || done) return;
+      picked = i;
+      prefer(i);
+      stats.source = i;
+      for (const [k, c] of racers) if (k !== i) c.abort();
+      stats.step = "Loading the game";
+      probe();
+    }
+    function start(i) {
+      const c = new AbortController();
+      racers.set(i, c);
+      controllers.add(c);
+      const tick = (count, dt) => {
+        if (done || c.signal.aborted) return;
+        // Compare only bytes delivered in the *same* time window. Two
+        // routes sharing a 14 kB/s link otherwise duplicate whole pieces.
+        if (race && i === race.main) race.delivered = count - race.from;
+        if (race && i === race.other && count >= 16384) {
+          const tie = race.delivered >= count * 0.8 && !racers.get(race.main)?.signal.aborted;
+          race = null;
+          stats.step = "Loading the game";
+          if (tie && count < n) { c.abort(); report(); return; }
+        }
+        live.set(id, Math.max(live.get(id) || 0, count));
+        // A trickle cannot keep the page stuck on one route. Leave the
+        // original transfer alive in case every route is equally slow.
+        // Once a complete piece proves a route is faster, let its other
+        // slow siblings follow it without waiting another 45 seconds.
+        const better = proven != null && proven !== i && order[0] === proven && stats.speeds[proven] > stats.speeds[i] * 2;
+        if (!hedged && dt > 3000 && count < dt * 48 && n - count > (better ? 12000 : 100000) && places.length > 1 && (better || now() - lastRace > 45000)) {
+          hedged = true;
+          const choices = order.filter(x => x !== i && (!racers.has(x) || racers.get(x).signal.aborted));
+          const other = better ? choices[0] : choices.find(x => x !== previousAlternative) ?? choices[0];
+          if (other != null) {
+            race = { main: i, other, from: count, delivered: 0 };
+            previousAlternative = other;
+            lastRace = now();
+            stats.step = "Trying a faster source";
+            started++;
+            start(other).then(win, lost);
+          }
+        }
+        report();
+      };
+      return transfer(part, i, c, tick, choose);
+    }
+    let win, lost;
+    async function group(list) {
+      racers.clear();
+      live.delete(id);
+      hedged = false;
+      race = null;
+      return new Promise((resolve, reject) => {
+        let failures = 0;
+        started = list.length;
+        win = resolve;
+        lost = () => { if (++failures === started) reject(Error("missing")); };
+        for (const i of list) start(i).then(win, lost);
+      });
+    }
+    try {
+      let good;
+      const visited = new Set();
+      for (let attempt = 0; attempt <= places.length; attempt++) {
+        signal?.throwIfAborted();
+        if (stopped) throw Error("stopped");
+        const list = probe && !attempt ? [...order] : [order.find(i => !visited.has(i)) ?? order[0]];
+        try { good = await group(list); break; }
+        catch {
+          visited.add(picked ?? list[0]);
+          live.delete(id);
+          stats.step = "Retrying a missing piece";
+          report();
+        }
+      }
+      if (!good) throw Error("missing");
+      done = true;
+      for (const c of racers.values()) c.abort();
+      live.delete(id);
+      const { buf, i } = good;
+      if (hedged || visited.size) prefer(i);
+      if (n >= 100000 && order[0] === i) proven = i;
+      stats.source = i;
+      stats.step = "Loading the game";
+      blobs.set(id, buf);
+      received(id, buf);
+      stats.checked += n;
+      if (cache) {
+        try { await waitFor(cache.put(key(id), new Response(buf)), 2200, "storage"); }
+        catch { stats.cache = false; }
+      }
+      report();
+    } finally { done = true; probe?.(); }
+  }
+  try {
+    if (missing.length) {
+      stats.step = "Finding the fastest source";
+      report();
+      let begin;
+      const chosen = new Promise(resolve => { begin = resolve; });
+      const first = piece(missing.shift(), begin);
+      const worker = async () => {
+        await chosen;
+        while (missing.length) await piece(missing.shift());
+      };
+      await Promise.all([first, worker(), worker(), worker()]);
+    }
+    signal?.throwIfAborted();
+    stats.step = "Unpacking the game";
+    report();
+    return { mode, blobs, stats };
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    cancel();
+  }
+}
+
+async function moduleFrom(bytes) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: "text/javascript" }));
+  try { return await import(url); }
+  finally { URL.revokeObjectURL(url); }
+}
+// Compile in order as soon as a checked piece is available. A closed or
+// failed stream cannot start the program. Updates can call download alone.
+export async function play(m, progress, stage, art) {
+  const waits = new Map(), signal = new AbortController();
+  const mode = m.decoder ? "brotli" : compression();
+  for (const [id] of [m.js, m.decoder, m.scene, ...m[mode]].filter(Boolean)) {
+    let give;
+    const ready = new Promise(resolve => { give = resolve; });
+    waits.set(id, {ready, give});
+  }
+  const get = async id => {
+    const bytes = await waits.get(id).ready;
+    if (!bytes) throw Error("missing");
+    return bytes;
+  };
+  let complete;
+  const game = startGame(m, mode, get, Promise.all([art, new Promise(r => { complete = r; })]));
+  game.catch(() => signal.abort());
+  try {
+    await download(m, progress, { signal: signal.signal, received: (id,b) => waits.get(id)?.give(b) });
+    stage("Preparing the island");
+    complete();
+    await game;
+  } catch (e) {
+    complete();
+    for (const item of waits.values()) item.give(null);
+    if (signal.signal.aborted) return game;
+    throw e;
+  }
+}
+async function startGame(m, mode, get, art) {
+  const unzip = async id => new Response(new Blob([await get(id)]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const shim = await moduleFrom(await unzip(m.js[0]));
+  let unpack;
+  if (m.decoder && compression() !== "brotli") {
+    const buf = await unzip(m.decoder[0]);
+    const end = 4 + new DataView(buf).getUint32(0, true);
+    const tools = await moduleFrom(buf.slice(4, end));
+    await tools.default({ module_or_path: buf.slice(end) });
+    unpack = tools.decompress;
+  }
+  // Start optional GPU work as soon as the verified little recipe arrives.
+  // This never holds up the game and never substitutes a different pipeline.
+  if (m.scene) get(m.scene[0]).then(async bytes => {
+    const data = unpack ? unpack(bytes) : await new Response(
+      new Blob([bytes]).stream().pipeThrough(new DecompressionStream("brotli"))).arrayBuffer();
+    globalThis.beamsPrepare?.(JSON.parse(new TextDecoder().decode(data)));
+  }).catch(() => {});
+  let next = 0, reader;
+  const stream = new ReadableStream({
+    async pull(s) {
+      for (;;) {
+        if (!reader) {
+          if (next >= m[mode].length) { await art; return s.close(); }
+          const bytes = await get(m[mode][next++][0]);
+          if (unpack) return s.enqueue(unpack(bytes));
+          reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream(mode)).getReader();
+        }
+        const { done, value } = await reader.read();
+        if (!done) return s.enqueue(value);
+        reader = null;
+      }
+    },
+  });
+  const response = new Response(stream, { headers: { "content-type": "application/wasm" } });
+  await shim.default({ module_or_path: response });
+}
+
+// WESL traverses an unordered import graph. Different orders of identical
+// declarations cost a full second shader compilation on a repeat visit.
+// Only rearrange whole declarations from the engine's generated WGSL.
+// Keep attributes with their declarations, and leave unfamiliar syntax alone.
+export function orderedShader(spec) {
+  const { code } = spec;
+  if (typeof code !== "string" || /^(?:enable|diagnostic|requires)\b|\/\/|\/\*/m.test(code)) return spec;
+  const blocks = [], current = [];
+  for (const line of code.split("\n")) {
+    if (!line && !current.length) continue;
+    current.push(line);
+    if (!/^(?:}|[^\s}].*;)$/.test(line)) continue;
+    const block = current.join("\n");
+    if (!/^(?:@[^\n]+\n)*(?:fn|var|alias|struct|const|override)\b/.test(block)) return spec;
+    blocks.push(block);
+    current.length = 0;
+  }
+  return current.length || !blocks.length ? spec : { ...spec, code: blocks.sort().join("\n") };
+}
+
+// Match wgpu's browser feature list. Ask only for features this adapter
+// actually has, never the recording computer's device settings.
+const gpuFeatures = [
+  "depth-clip-control", "depth32float-stencil8", "texture-compression-bc", "texture-compression-bc-sliced-3d",
+  "texture-compression-etc2", "texture-compression-astc", "texture-compression-astc-sliced-3d", "timestamp-query",
+  "indirect-first-instance", "shader-f16", "rg11b10ufloat-renderable", "bgra8unorm-storage",
+  "float32-filterable", "float32-blendable", "dual-source-blending", "clip-distances",
+];
+export function earlyOptions(adapter) {
+  const requiredLimits = {};
+  for (const k in adapter.limits) {
+    const v = adapter.limits[k];
+    if (/^(min|max)[A-Z]/.test(k) && Number.isSafeInteger(v)) requiredLimits[k] = v;
+  }
+  return { requiredLimits, requiredFeatures: gpuFeatures.filter(f => adapter.features.has(f)) };
+}
+
+export function fits(device, request) {
+  if (!device) return false;
+  for (const f of request?.requiredFeatures ?? []) if (!device.features.has(f)) return false;
+  for (const [key, n] of Object.entries(request?.requiredLimits ?? {})) {
+    const have = device.limits[key];
+    if (have == null || (key.startsWith("min") ? have > n : have < n)) return false;
+  }
+  return true;
+}
+
+// These hints only fill the browser's own cache. Bevy still creates and
+// validates every real pipeline for the actual scene, device and settings.
+export function preparePaint(device, scene, hold) {
+  if (!device?.createRenderPipelineAsync || scene.format !== navigator.gpu.getPreferredCanvasFormat()) return;
+  device.pushErrorScope("validation");
+  try {
+    const groups = scene.groups.map(x => device.createBindGroupLayout(x));
+    const layouts = scene.layouts.map(x => device.createPipelineLayout({
+      ...x, bindGroupLayouts: x.bindGroupLayouts.map(i => groups[i]),
+    }));
+    const shaders = scene.shaders.map(x => device.createShaderModule(orderedShader(x)));
+    const stage = x => x && { ...x, module: shaders[x.module] };
+    for (const p of scene.pipelines) {
+      device.createRenderPipelineAsync({
+        ...p, layout: layouts[p.layout] ?? p.layout,
+        vertex: stage(p.vertex), fragment: stage(p.fragment),
+      }).then(pipeline => hold.push(pipeline), () => {});
+    }
+  } finally {
+    device.popErrorScope().catch(() => {});
+  }
+}
+
+export async function checkGPU(useScene, request) {
+  let adapter = await request();
+  if (!adapter) throw Error("no adapter");
+  let device;
+  if (useScene && adapter.features && adapter.limits) {
+    try { device = await adapter.requestDevice(earlyOptions(adapter)); }
+    catch { adapter = await request(); }
+  }
+  if (!device) {
+    // Some drivers expose a working adapter but fail to open even a basic device.
+    const probe = await adapter.requestDevice();
+    probe.destroy();
+  } else {
+    device.lost.then(() => { device = null; });
+  }
+  const held = [];
+  const info = adapter.info;
+  let queue, waiting = false, drawn = false;
+  // The game asks only after it has submitted the opening frames. This
+  // also works on a 10 Hz laptop, where 25 fast frames may never arrive.
+  globalThis.beamsDrawn = () => {
+    if (!waiting && queue?.onSubmittedWorkDone) {
+      waiting = true;
+      queue.onSubmittedWorkDone().then(() => { drawn = true; }, () => {});
+    }
+    return drawn;
+  };
+  globalThis.beamsShader = orderedShader;
+  globalThis.beamsPrepare = data => preparePaint(device, data, held);
+  globalThis.beamsRelease = () => { held.length = 0; };
+  globalThis.beamsDevice = async (actual, spec) => {
+    const d = device;
+    device = null;
+    const same = ["vendor", "architecture", "device", "description"].every(k => info?.[k] === actual.info?.[k]);
+    let active = d;
+    if (!same || !fits(d, spec)) {
+      d?.destroy();
+      active = await actual.requestDevice(spec);
+    }
+    queue = active.queue;
+    return active;
+  };
+  return info;
+}
+
+// The URL fragment can enter and invite. The separate creator key stays in
+// the creator's browser. The page's diagnostic report sees neither.
+export function readInvite(hash) {
+  const parts = /^#w=([a-f0-9]{64})\.([A-Za-z0-9_-]{43})$/.exec(hash);
+  return parts && {id:parts[1], invite:parts[2]};
+}
+export function fragment({id,invite}) { return "#w=" + id + "." + invite; }
+export function cleanName(s) {
+  return [...String(s || "").replace(/[\x00-\x1f\x7f]/g,"").trim()].slice(0,16).join("");
+}
+export function roomRoutes(url) {
+  const here = ["localhost","127.0.0.1"].includes(url.hostname);
+  const test = here && url.searchParams.get("at");
+  const host = test && /^ws:\/\/127\.0\.0\.1:\d+\/world$/.test(test) ? test.slice(0,-6) :
+    here ? null : "wss://beams-api.playislands.net";
+  const trial = /^\/beams\/next(?:\/|$)/.test(url.pathname);
+  const base = host && host + (trial ? "/next" : "");
+  return {ws:base && base+"/friends", world:base && base+"/world", http:base && base.replace(/^ws/,"http"), here, trial};
+}
+
+export function placeKey(id, land) {
+  const key = id ? "place-"+id : "shared";
+  return !land || land === "104b31ea-cf431271-8caf34ad-3222b766" ? key : key+"-"+land;
+}
+
+export function installFriends($, copy, build, updates) {
+  const page = new URL(location.href), routes = roomRoutes(page);
+  const body = document.body, crew = $("crew"), input = $("nickname");
+  const prefix = routes.trial ? "beams-next-" : "beams-";
+  const load = key => { try { return localStorage.getItem(prefix+key) || ""; } catch { return ""; } };
+  function save(key,value) {
+    try {
+      if (!value) localStorage.removeItem(prefix+key);
+      else localStorage.setItem(prefix+key,value);
+      return true;
+    } catch { return false; }
+  }
+  function address(hash) {
+    const next = new URL(location.href);
+    next.hash = hash;
+    if (next.href !== location.href) history.replaceState(null,"",next);
+  }
+  function link() {
+    const next = new URL(page);
+    next.search = routes.here && routes.ws ? "?at=" + page.searchParams.get("at") : "";
+    next.hash = fragment(current);
+    return next.href;
+  }
+  function random() {
+    return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
+      .slice(0,22).replaceAll("/","_").replaceAll("+","-");
+  }
+  const person = () => cleanName(load("name") || load("shared").split("\n")[0]);
+  const identity = room => {
+    const visitor = load("visitor-"+room.id) || random();
+    save("visitor-"+room.id,visitor);
+    return {...room, visitor, owner:room.owner || load("owner-"+room.id)};
+  };
+  const place = () => placeKey(current?.id,build.land);
+  globalThis.beamsReadSelf = () => load(place());
+  globalThis.beamsKeepSelf = text => { if (text !== load(place())) save(place(),text); };
+
+  let current, requested, entry, warm, joining = false, playing = false, preparing = false;
+  let locked = false, action, waitingForClick = 0;
+  const sockets = new WeakMap();
+  const error = $("visitError");
+  const joinText = () => current?.id ? "Joining friends…" : "Joining shared west…";
+  function show(status = "") {
+    body.toggleAttribute("data-joining",joining);
+    crew.hidden = false;
+    $("crewStatus").textContent = status;
+    $("makeWorld").hidden = joining || playing;
+    $("shareWorld").hidden = !current?.id;
+    $("manageWorld").hidden = !playing || !current?.owner;
+    $("stopJoin").hidden = !joining;
+    crew.hidden = playing && !current?.id && !joining;
+  }
+  let island, until;
+  function listen(ws) {
+    island = null;
+    ws.addEventListener("message",({data}) => {
+      if (data === "land\tfresh" || data === "land\treturned") island = data.slice(5);
+    });
+    return ws;
+  }
+  function explainIsland() {
+    const key = "island-"+(current?.id || "west"), state = build.land+"-"+island;
+    if (!island || load(key) === state) return;
+    save(key,state);
+    const bar = $("island");
+    bar.textContent = island === "fresh" ?
+      "This island grew differently. Your world starts fresh and its old copy is safe." :
+      "This island is back. Your earlier buildings are here again.";
+    bar.hidden = false;
+    clearTimeout(until);
+    bar.onclick = () => { bar.hidden = true; };
+    until = setTimeout(bar.onclick,20000);
+  }
+  function connect() {
+    if (!current?.id || !routes.ws) throw Error("Private worlds need a server");
+    const ws = new WebSocket(routes.ws,"beams."+current.id);
+    sockets.set(ws,current);
+    return listen(ws);
+  }
+  function prepare() {
+    preparing = true;
+    if (!warm && joining && current?.id && routes.ws) {
+      try { warm = connect(); } catch { /* The game's retry handles this. */ }
+    }
+  }
+  globalThis.beamsSocket = () => {
+    if (!routes.world) throw Error("A loopback world is required");
+    if (!current?.id) return listen(new WebSocket(routes.world));
+    const ws = warm;
+    warm = null;
+    return ws && ws.readyState <= 1 && sockets.get(ws) === current ? ws : connect();
+  };
+  globalThis.beamsSay = (ws, text) => {
+    const room = sockets.get(ws);
+    if (room && text.startsWith("hello\t")) {
+      if (ws.protocol !== "beams."+room.id) return ws.close();
+      text += "\t" + [room.invite,room.visitor,room.owner].join("\t");
+    }
+    ws.send(text);
+  };
+  globalThis.beamsJoin = () => {
+    const name = requested;
+    requested = undefined;
+    return name;
+  };
+  function queue(room,name) {
+    current = room && identity(room);
+    requested = name;
+    joining = true;
+    show(joinText());
+    if (preparing) prepare();
+  }
+  function forget(clear = true) {
+    updates.cancel();
+    $("island").hidden = true;
+    if (clear) save("last","");
+    if (warm) warm.close();
+    current = warm = null;
+    requested = undefined;
+    joining = playing = false;
+    address("");
+    show();
+  }
+  function leave() {
+    const cancel = joining;
+    forget(!page.hash || page.hash === load("last"));
+    if (cancel) requested = "";
+  }
+  function notice(title, detail, button, fn, closeText = "Back to menu", onClose) {
+    const d = $("notice");
+    $("noticeTitle").textContent = title;
+    $("noticeInfo").textContent = detail;
+    $("noticeAct").hidden = !button;
+    $("noticeAct").textContent = button || "";
+    $("noticeAct").onclick = fn;
+    $("dismiss").textContent = closeText;
+    $("dismiss").onclick = () => d.close();
+    d.onclose = () => onClose?.();
+    if (!d.open) d.showModal();
+  }
+  const reasons = {
+    denied:["This link no longer works","Ask the owner for a fresh link."],
+    removed:["The owner sent you out","Contact the owner before trying again."],
+    full:["All 8 places are taken","Try the link again when someone leaves."],
+    size:["The world is full","Your last change didn’t fit. Ask the owner to restore a smaller copy."],
+    budget:["Today’s play limit is reached","Try again after midnight UTC. Saved changes are still there."],
+    wrongplace:["That link belongs to another version","Use the full link your friend copied, including its address."],
+    shelves:["This world’s archive is full","Your old islands are safe. Tell the game maker so they can make space."],
+  };
+  globalThis.beamsNotice = (event,name) => {
+    if (event === "joining") {
+      joining = true;
+      show(joinText());
+    } else if (event === "here") {
+      // winit listens for keyboard events on the canvas. A dialog closes
+      // back onto its button unless we explicitly return focus to the game.
+      $("game").focus({preventScroll:true});
+      playing = true;
+      joining = false;
+      const hash = current?.id ? fragment(current) : "";
+      save("name",cleanName(name));
+      save("last",hash || "west");
+      address(hash);
+      show(current?.id ? "Private world" : "");
+      body.dataset.world = current?.id ? "friends" : "west";
+      explainIsland();
+    } else if (event === "old") {
+      // On an incompatible handshake, keep the invitation just accepted by
+      // the server. Only the first join may follow the new version directly.
+      const firstJoin = !playing, hash = current?.id ? fragment(current) : "";
+      $("manage").close();
+      save("name",cleanName(name));
+      save("last",hash || "west");
+      address(hash);
+      delete body.dataset.world;
+      playing = false;
+      joining = true;
+      show("This world needs an update");
+      updates.needed(firstJoin);
+    } else if (event === "left") {
+      delete body.dataset.world;
+      forget();
+    } else if (event === "retry") {
+      if (!playing) show("Reconnecting…");
+    } else if (Object.hasOwn(reasons,event)) {
+      const retry = current;
+      $("manage").close();
+      delete body.dataset.world;
+      forget(!retry?.id || load("last") === fragment(retry));
+      let button, fn;
+      if (retry && event === "full") {
+        button = "Join again";
+        fn = () => { $("notice").close(); visit(retry); };
+      } else if (event === "denied" && retry?.owner) {
+        button = "Recover access";
+        fn = () => notice("Replace this link?", "Everyone else will leave and need your new link.", "Replace link", async () => {
+          try {
+            const next = await api("/manage",{id:retry.id,owner:retry.owner,action:"rotate"});
+            $("notice").close();
+            visit({...retry,invite:next.invite});
+          } catch { $("noticeInfo").textContent = "The owner controls are unavailable. Try again later."; }
+        },"Cancel");
+      }
+      notice(...reasons[event],button,fn);
+    }
+  };
+
+  async function api(path, fields) {
+    if (!routes.http) throw Error("offline");
+    const r = await fetch(routes.http + path, {
+      method:"POST", headers:{"Content-Type":"application/json"}, credentials:"omit",
+      redirect:"error", cache:"no-store", body:JSON.stringify(fields), signal:AbortSignal.timeout(18000),
+    });
+    const data = await r.json();
+    if (!r.ok) throw Error(data.error);
+    return data;
+  }
+  function visit(room) {
+    entry = room;
+    $("visitTitle").textContent = room ? "Join your friends" : "Play with friends";
+    $("visitInfo").textContent = room ? "You’ll start on the quay. The game loads while you type." :
+      "Create an island and share its link. Keep this browser to manage your world.";
+    $("joinNow").textContent = room ? "Join world" : "Create world";
+    input.value = person();
+    error.hidden = true;
+    $("visit").showModal();
+    input.focus();
+    input.select();
+  }
+  $("joinForm").onsubmit = async e => {
+    e.preventDefault();
+    if (locked) return;
+    const name = cleanName(input.value);
+    if (!name) {
+      error.hidden = false;
+      error.textContent = "Type a name to join.";
+      input.focus();
+      return;
+    }
+    if (entry) {
+      $("visit").close();
+      queue(entry,name);
+      return;
+    }
+    error.hidden = true;
+    $("joinNow").disabled = $("skip").disabled = locked = true;
+    $("joinNow").textContent = "Creating world…";
+    try {
+      const r = await api("/rooms",{});
+      if (!readInvite(fragment(r)) || !/^[A-Za-z0-9_-]{43}$/.test(r.owner)) throw Error("invalid");
+      const kept = save("owner-"+r.id,r.owner);
+      save("name",name);
+      save("last",fragment(r));
+      address(fragment(r));
+      $("visit").close();
+      current = r;
+      notice("Your world is ready",kept ? "Share the link with up to seven friends. Press Esc in the game to copy it again or manage the world." :
+        "Storage is off. Copy the link now. Owner controls will be lost when you close the page.",
+        "Copy link",() => copy(link(),$("noticeAct")),"Enter world",() => queue(r,name));
+    } catch (e) {
+      error.hidden = false;
+      error.textContent = e.message === "limit" ? "The new-world limit is reached. Reuse an existing link or try another day." :
+        "The server didn’t answer. Check your connection and try again.";
+    } finally {
+      $("joinNow").disabled = $("skip").disabled = locked = false;
+      $("joinNow").textContent = "Create world";
+    }
+  };
+  $("visit").oncancel = e => { if (locked) e.preventDefault(); else leave(); };
+  $("skip").onclick = () => { $("visit").close(); leave(); };
+  $("makeWorld").onclick = () => visit();
+  $("stopJoin").onclick = leave;
+  $("shareWorld").onclick = () => copy(link(),$("shareWorld"));
+
+  function promptChange(next, detail, who) {
+    action = next && {action:next, who};
+    $("adminMessage").textContent = detail || "";
+    $("confirm").hidden = !action;
+    $("manageButtons").hidden = !!action;
+    $("guests").hidden = !!action;
+    $("finish").textContent = action ? "Cancel" : "Done";
+  }
+  async function manage(fields = {action:"status"}) {
+    if (locked) return;
+    const room = current;
+    const call = fields => api("/manage",{id:room.id,owner:room.owner,...fields});
+    locked = $("confirm").disabled = true;
+    try {
+      const change = await call(fields);
+      if (current !== room) return;
+      let message = "";
+      if (fields.action === "rotate") {
+        room.invite = change.invite;
+        save("last",fragment(room));
+        address(fragment(room));
+        $("manage").close();
+        notice("New link ready","The old link has stopped working. Share this one with the people you want to invite.",
+          "Copy link",() => copy(link(),$("noticeAct")),"Done");
+        return;
+      }
+      if (fields.action === "kick") message = "Player removed. Replace the link to block access from other browsers.";
+      if (fields.action === "restore") message = "Yesterday’s copy is back. Everyone will reconnect.";
+      const status = fields.action === "status" ? change : await call({action:"status"});
+      if (current !== room) return;
+      $("peopleTip").textContent = status.players.length ? "Other players here now" : "You’re the only one here.";
+      $("guests").replaceChildren();
+      for (const p of status.players) {
+        const row = document.createElement("div"), button = document.createElement("button");
+        button.textContent = "Send out";
+        button.className = "light";
+        button.onclick = () => promptChange("kick", "Send " + p.name + " out? This browser cannot rejoin for a day.",p.who);
+        row.append(document.createTextNode(p.name),button);
+        $("guests").append(row);
+      }
+      $("restore").disabled = !status.yesterday;
+      promptChange(null,message || (status.yesterday ? "" : "No copy from yesterday yet."));
+    } catch {
+      promptChange(null, "The change couldn’t be confirmed. Reopen this menu to check before trying again.");
+    } finally {
+      $("confirm").disabled = locked = false;
+    }
+  }
+  $("manageWorld").onclick = () => {
+    if (!current?.owner) return;
+    $("peopleTip").textContent = "Checking players…";
+    $("guests").replaceChildren();
+    $("restore").disabled = true;
+    promptChange();
+    $("manage").showModal();
+    manage();
+  };
+  $("rotate").onclick = () => promptChange("rotate","Replace this link? Everyone else will leave and need the new link.");
+  $("restore").onclick = () => promptChange("restore","Return to yesterday’s copy? Everyone reconnects and today’s changes are set aside.");
+  $("confirm").onclick = () => { if (action) manage(action); };
+  $("finish").onclick = () => action ? promptChange() : $("manage").close();
+
+  // A browser can require a fresh click for pointer lock after a long load.
+  function pointer() {
+    clearTimeout(waitingForClick);
+    $("grab").hidden = true;
+    if (body.dataset.stands === "plays" && !document.querySelector("dialog[open]")) $("game").focus({preventScroll:true});
+    if (body.dataset.stands === "plays" && !document.pointerLockElement) {
+      waitingForClick = setTimeout(() => {
+        $("grab").hidden = body.dataset.stands !== "plays" || !!document.pointerLockElement;
+      },280);
+    }
+  }
+  let needsClick = false;
+  async function capture(click) {
+    if (body.dataset.stands !== "plays" || document.pointerLockElement || (needsClick && !click)) return;
+    const canvas = $("game");
+    canvas.focus({preventScroll:true});
+    try { await canvas.requestPointerLock(); }
+    catch {
+      needsClick = true;
+      if (body.dataset.stands === "plays") $("grab").hidden = false;
+    }
+  }
+  globalThis.beamsGrab = () => capture(false);
+  $("grab").onclick = () => capture(true);
+  document.addEventListener("pointerlockchange",pointer);
+  let lastState;
+  new MutationObserver(() => {
+    const state = body.dataset.stands;
+    if (!state || state === lastState) return;
+    lastState = state;
+    if (state !== 'plays') needsClick = false;
+    if (crew.parentNode !== body) body.append(crew);
+    pointer();
+  }).observe(body,{attributes:true,attributeFilter:["data-stands"]});
+  // The game also listens for key events on the window.
+  for (const d of document.querySelectorAll(".sheet")) {
+    for (const k of ["keydown","keyup","keypress"]) d.addEventListener(k,e=>e.stopPropagation());
+  }
+  addEventListener("hashchange",() => {
+    if (location.hash.startsWith("#w=")) location.reload();
+  });
+  show();
+  const last = load("last");
+  const hash = page.hash || last;
+  const room = readInvite(hash);
+  if (hash.startsWith("#w=") && !room) {
+    notice("Incomplete link","Ask your friend to copy the whole link again.");
+  } else if (room) {
+    if (last === hash && person()) queue(room,person());
+    else visit(room);
+  } else if (!page.hash && last === "west" && person()) queue(null,person());
+  return {prepare, failed:() => {
+    for (const d of document.querySelectorAll(".sheet[open]")) { d.onclose = null; d.close(); }
+    if (warm) warm.close();
+    requested = undefined;
+  }};
+}
+
+// Read only the manifest from a newer page. It must come from this same
+// address. Nothing downloaded by the background check is ever executed here.
+const releaseID = id => typeof id === "string" && /^[0-9a-f]{12}$/.test(id);
+export function nextBuild(html, release) {
+  const text = html.match(/^const build = (.+);$/m)?.[1];
+  if (!text || text.length > 16384) throw Error("Missing release information");
+  const m = JSON.parse(text);
+  if (!releaseID(m.version) || m.version !== release.version ||
+    !Number.isSafeInteger(m.protocol) || m.protocol < 1 || m.protocol !== release.protocol ||
+    !/^[0-9a-f]{8}(?:-[0-9a-f]{8}){3}$/.test(m.land) || m.land !== release.land ||
+    !/^(?:[a-f0-9]{40})?$/.test(m.pin) ||
+    !Array.isArray(m.brotli) || m.brotli.length < 1 || m.brotli.length > 64)
+    throw Error("The release and the page differ");
+  let total = 0;
+  for (const part of [m.js,m.decoder,m.scene,...m.brotli]) {
+    if (!Array.isArray(part) || part.length !== 2 || !/^[0-9a-f]{64}$/.test(part[0]) ||
+      !Number.isSafeInteger(part[1]) || part[1] < 1 || (total += part[1]) > 7_000_000)
+      throw Error("Invalid release piece");
+  }
+  return m;
+}
+export function updateURL(href, version, navigate = false) {
+  if (!releaseID(version)) throw Error("Unknown release");
+  const next = new URL(navigate ? href : "./",href);
+  next.searchParams.set("v",version);
+  return next;
+}
+
+export function installUpdates($, current, download) {
+  const button = $("update"), key = "beams-update:" + new URL(".",location.href).pathname;
+  let started = 0, checking, ready, switching = false, required = false, auto = false, target, cached;
+  const active = () => document.body.dataset.stands === "plays";
+  function open(version) {
+    if (switching || !releaseID(version) || version === current.version) return;
+    switching = true;
+    location.replace(updateURL(location.href, version, true).href);
+  }
+  function begin() {
+    // Avoid both stale caches and loops during a rolling site publication.
+    const here = new URL(location.href);
+    if (here.searchParams.has("v")) {
+      here.searchParams.delete("v");
+      history.replaceState(null,"",here);
+    } else {
+      try {
+        const last = JSON.parse(localStorage.getItem(key));
+        if (last?.from === current.version) open(last.to);
+      } catch { /* Local storage may be off. */ }
+    }
+    return switching;
+  }
+  function line(text, click) {
+    button.textContent = text;
+    button.hidden = !text;
+    button.disabled = !click;
+    button.onclick = click || null;
+  }
+  function offer() {
+    if (auto && required && !active()) return open(ready);
+    const act = active() && document.pointerLockElement ? "Esc, then click to switch" : "Click to switch";
+    line("Version " + ready + (cached ? " ready" : " available") + " · " + act, () => open(ready));
+  }
+  async function get(url, limit) {
+    const r = await fetch(url, {cache:"no-store", credentials:"omit", redirect:"error",
+      referrerPolicy:"no-referrer", signal:AbortSignal.timeout(18000), priority:"low"});
+    if (!r.ok || +r.headers.get("content-length") > limit) throw Error("Release unavailable");
+    const data = await r.text();
+    if (data.length > limit) throw Error("Release too large");
+    return data;
+  }
+  function retry() {
+    line(required ? "Waiting for the game update · Check now" : "Couldn’t load the update · Try again", check);
+  }
+  async function look() {
+    started = Date.now();
+    const url = new URL("./release.json",location.href);
+    url.searchParams.set("at",String(Math.floor(started / 60000)));
+    const release = JSON.parse(await get(url,1024));
+    if (!releaseID(release.version)) throw Error("Unknown release");
+    if (release.version === current.version) {
+      ready = target = null;
+      try {
+        if (JSON.parse(localStorage.getItem(key))?.from === current.version) localStorage.removeItem(key);
+      } catch {}
+      if (required) retry();
+      else line("");
+      return;
+    }
+    if (ready === release.version) return offer();
+    ready = null;
+    target = release.version;
+    line("Preparing version " + target + "…");
+    const m = nextBuild(await get(updateURL(location.href,target),512000),release);
+    try { localStorage.setItem(key,JSON.stringify({from:current.version,to:target})); } catch {}
+    let progress = -1;
+    const {stats} = await download(m, s => {
+      const percent = Math.min(99, Math.floor(100 * s.done / s.total));
+      if (percent === progress) return;
+      progress = percent;
+      line("Loading version " + target + " · " + percent + "%");
+    }, { request:(url,options) => fetch(url,{...options,priority:"low"}) });
+    cached = stats.cache;
+    ready = target;
+    offer();
+  }
+  function check() {
+    if (switching || checking) return;
+    checking = look().catch(() => {
+      if (ready) offer();
+      else if (required || target) retry();
+    }).finally(() => { checking = null; });
+    return checking;
+  }
+  function watch() {
+    const visit = () => {
+      if (!document.hidden && Date.now() - started >= (required ? 10000 : 55000)) check();
+    };
+    started ||= Date.now();
+    setInterval(visit,10000);
+    document.addEventListener("visibilitychange",visit);
+    document.addEventListener("pointerlockchange",() => { if (ready) offer(); });
+  }
+  return {
+    begin, watch, switching:() => switching,
+    needed(firstJoin) {
+      required = true;
+      auto = firstJoin;
+      if (!ready) line("Checking for the version your friends have…");
+      check();
+    },
+    cancel() {
+      auto = required = false;
+      if (!ready && !target) line("");
+    },
+  };
+}
+
+let friends;
+const $ = id => document.getElementById(id);
+const body = document.body, mb = n => (n / 1e6).toFixed(2);
+const updates = installUpdates($,build,download);
+$("version").textContent = (roomRoutes(new URL(location.href)).trial ? "Preview · " : "") + build.version;
+let record = {}, gpu = "unavailable", stage = "Checking this browser", error = "", stageStart = clock(), lastMove = 0, lastDone = 0;
+function say(s) {
+  if (s !== stage) stageStart = clock();
+  stage = s;
+  if (s === "Preparing the island") { body.dataset.starting = ""; friends?.prepare(); }
+  $("says").textContent = s;
+}
+function fail(reason, action, retry = true) {
+  if (body.dataset.failed) return;
+  error = reason;
+  body.dataset.failed = reason;
+  friends?.failed();
+  $("says").textContent = reason;
+  $("tip").textContent = action;
+  $("bar").hidden = $("meter").hidden = true;
+  $("tip").hidden = false;
+  $("retry").hidden = !retry;
+  clearInterval(heartbeat);
+}
+function show(s) {
+  if (body.dataset.failed) return;
+  record = s;
+  say(s.step);
+  if (s.done !== lastDone) lastMove = clock();
+  lastDone = s.done;
+  const percent = (s.done * 100 / s.total).toFixed(1);
+  $("bar").setAttribute("aria-valuenow", percent);
+  $("bar").firstElementChild.style.width = percent + "%";
+  $("amount").textContent = `${mb(s.done)} / ${mb(s.total)} MB`;
+  body.dataset.size = s.total;
+  body.dataset.fetched = s.fetched;
+  tellTime();
+}
+function tellTime() {
+  const s = record, elapsed = Math.floor((clock() - stageStart) / 1000);
+  if (!s.total || s.done === s.total) {
+    $("eta").textContent = elapsed > 0 ? `${elapsed} s so far` : "";
+    if (elapsed > 30 && !body.dataset.stands) {
+      // Keep accepting a late first picture on a busy computer.
+      $("tip").textContent = "The first picture is taking longer than usual. You can wait or close other tabs and try again.";
+      $("tip").hidden = $("retry").hidden = false;
+    }
+    if (elapsed > 120 && !body.dataset.stands) fail("The game hasn’t started.", "Close other games or tabs, then try again.");
+    return;
+  }
+  const speed = 1000 * (s.done - s.saved) / (clock() - s.start);
+  const left = Math.ceil((s.total - s.done) / speed);
+  $("eta").textContent = clock() - lastMove > 1700 ? "Waiting for data…" :
+    !(speed > 0) || s.ms < 300 ? "Measuring…" : left > 60 ? `About ${Math.ceil(left / 60)} min left` : `About ${left} s left`;
+}
+const heartbeat = setInterval(tellTime, 350);
+$("retry").onclick = () => location.reload();
+async function copy(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = button.textContent;
+    button.textContent = "Copied";
+    setTimeout(() => { button.textContent = old; }, 1800);
+  } catch {
+    const box = $("manual").querySelector("textarea");
+    box.value = text;
+    $("manual").showModal();
+    box.select();
+  }
+}
+function reportText() {
+  const ua = navigator.userAgent;
+  const browser = ua.match(/Edg\/\d+|Firefox\/\d+/)?.[0] ?? ua.match(/(?:Headless)?Chrome\/\d+/)?.[0] ??
+    (ua.includes("Safari") ? "Safari " + (ua.match(/Version\/([\d.]+)/)?.[1] || "") : "Other");
+  const { mode, total, fetched, saved, ms, retries, speeds, cache, last } = record;
+  return [`Beams & Boulders ${build.version} · ${browser} · ${gpu}`,
+    `${stage} · ${mode || "—"} · ${mb(total || 0)} MB packed / ${mb(build.bytes)} MB unpacked`,
+    `${mb(fetched || 0)} MB over the line in ${((ms || 0)/1000).toFixed(1)} s · ${mb(saved || 0)} MB saved · cache ${cache ? "available" : "unavailable"}`,
+    `Site / CDN / Gcore (kB/s) ${[0,1,2].map(i => Math.round(speeds?.[i]/1000) || "—").join(" / ")}`,
+    `Retries ${retries || 0} · last error ${error || last || "none"}`].join("\n");
+}
+$("report").onclick = () => copy(reportText(), $("report"));
+addEventListener("contextmenu", e => e.preventDefault());
+addEventListener("beforeunload", e => { if (!updates.switching() && body.dataset.stands === "plays") e.preventDefault(); });
+const started = new MutationObserver(() => {
+  if (body.dataset.failed) return;
+  if (!body.dataset.stands) {
+    if (body.dataset.phase) say(body.dataset.phase);
+    return;
+  }
+  started.disconnect();
+  globalThis.beamsRelease?.();
+  clearInterval(heartbeat);
+  say("Playing");
+  updates.watch();
+});
+started.observe(body, { attributes: true, attributeFilter: ["data-stands","data-phase"] });
+const runtime = () => {
+  if (!body.dataset.stands) fail("The graphics engine couldn’t start.", "Update your browser and graphics driver, then try again.");
+};
+addEventListener("error", e => { if (!String(e.message).includes("control flow")) runtime(); });
+addEventListener("unhandledrejection", e => { if (!String(e.reason).includes("control flow")) runtime(); });
+
+// The browser paints these itself. Save pixels for the next visit, invalidated
+// by changes to the generators. No saved world, downloaded code or names here.
+async function paintings() {
+  const items = new Map();
+  globalThis.beamsReadPixels = name => {
+    const item = items.get(name);
+    items.delete(name);
+    return item;
+  };
+  globalThis.beamsKeepPixels = () => {};
+  if (!build.paint) return;
+  const cache = await caches.open("beams-paint-v1");
+  const key = name => new URL("/beams/pieces/local-" + name, location.href).href;
+  globalThis.beamsKeepPixels = (name, data) => {
+    if (name !== "grain" && name !== "sky0") return;
+    const own = data.slice(); // wasm-bindgen lends this memory only until return.
+    digest(own).then(id => cache.put(key(name), new Response(own, {headers: {"x-recipe":build.paint,"x-digest":id}}))).catch(() => {});
+  };
+  await Promise.all(["grain","sky0"].map(async name => {
+    const hit = await cache.match(key(name));
+    if (hit?.headers.get("x-recipe") !== build.paint) return;
+    const pixels = new Uint8Array(await hit.arrayBuffer());
+    if (await digest(pixels) === hit.headers.get("x-digest")) items.set(name, pixels);
+  }));
+}
+
+async function boot() {
+  if (matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches || /Android|iPhone|iPod/.test(navigator.userAgent))
+    return fail("This game needs a keyboard and mouse.", "Open this link on a computer.", false);
+  try {
+    if (!isSecureContext || !navigator.gpu || !crypto.subtle || !window.WebAssembly || !window.DecompressionStream || !Element.prototype.requestPointerLock) throw Error();
+    const get = () => navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    const i = await waitFor(checkGPU(!!build.scene, get), 12000, "graphics");
+    gpu = [i?.vendor, i?.architecture, i?.description].filter(Boolean).join(" ").slice(0,110) || "WebGPU";
+  } catch {
+    return fail("This browser can’t draw the game.", "Use current Chrome, Edge or Safari 26 or later on a computer with WebGPU and graphics acceleration turned on.");
+  }
+  friends = installFriends($,copy,build,updates);
+  const art = waitFor(paintings(), 1500, "storage").catch(() => {});
+  try { await play(build, show, say, art); }
+  catch (e) {
+    if (String(e).includes("control flow")) return;
+    if (e.message !== "missing") return runtime();
+    fail(record.last?.includes("check") ? "A game file failed its safety check." : "A game file couldn’t finish loading.",
+      record.cache ? "Check your connection and try again. Saved pieces will be reused." : "Check your connection and try again.");
+  }
+}
+if (!updates.begin()) boot();
+</script>
+</body>
+</html>
